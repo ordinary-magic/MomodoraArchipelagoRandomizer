@@ -1,7 +1,6 @@
-﻿
-namespace LiveSplit.UI.Components
+﻿namespace LiveSplit.UI.Components
 {
-    partial class MomodoraArchipelagoRandomizerSettings
+    partial class RandomizerSettings
     {
         /// <summary> 
         /// Required designer variable.
@@ -29,7 +28,9 @@ namespace LiveSplit.UI.Components
         /// </summary>
         private void InitializeComponent()
         {
+            int padding = 3;
             this.chkLog = new System.Windows.Forms.CheckBox();
+            this.chkArchipealgo = new System.Windows.Forms.CheckBox();
             this.textUrl = new System.Windows.Forms.TextBox();
             this.numberPort = new System.Windows.Forms.NumericUpDown();
             this.textSlot = new System.Windows.Forms.TextBox();
@@ -39,6 +40,11 @@ namespace LiveSplit.UI.Components
             this.labela3 = new System.Windows.Forms.Label();
             this.labela4 = new System.Windows.Forms.Label();
             this.groupBoxArchipelago = new System.Windows.Forms.GroupBox();
+            this.chkBugs = new System.Windows.Forms.CheckBox();
+            this.chkVitality = new System.Windows.Forms.CheckBox();
+            this.chkHardMode = new System.Windows.Forms.CheckBox();
+            this.groupBoxOffline = new System.Windows.Forms.GroupBox();
+            this.groupBoxRandomizer = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
             this.groupBoxFont = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel6 = new System.Windows.Forms.TableLayoutPanel();
@@ -61,7 +67,7 @@ namespace LiveSplit.UI.Components
             this.label11 = new System.Windows.Forms.Label();
             this.btnColor2 = new System.Windows.Forms.Button();
             this.cmbGradientType = new System.Windows.Forms.ComboBox();
-            this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.groupBoxDebug = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel7 = new System.Windows.Forms.TableLayoutPanel();
             this.groupBoxArchipelago.SuspendLayout();
             this.tableLayoutPanel5.SuspendLayout();
@@ -71,21 +77,31 @@ namespace LiveSplit.UI.Components
             this.tableLayoutPanel1.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
             this.tableLayoutPanel4.SuspendLayout();
-            this.groupBox1.SuspendLayout();
+            this.groupBoxDebug.SuspendLayout();
             this.tableLayoutPanel7.SuspendLayout();
             this.SuspendLayout();
             // 
             // chkLog
             // 
             this.chkLog.AutoSize = true;
-            this.chkLog.Location = new System.Drawing.Point(3, 3);
+            this.chkLog.Location = new System.Drawing.Point(7, 3);
             this.chkLog.Name = "chkLog";
             this.chkLog.Size = new System.Drawing.Size(108, 17);
             this.chkLog.TabIndex = 2;
             this.chkLog.Text = "Log game events";
             this.chkLog.UseVisualStyleBackColor = true;
             this.chkLog.CheckedChanged += new System.EventHandler(this.chkLog_CheckedChanged);
-            this.textPassword.TabIndex = 46;
+            // 
+            // chkArchipealgo
+            // 
+            this.chkArchipealgo.AutoSize = true;
+            this.chkArchipealgo.Location = new System.Drawing.Point(13, 23);
+            this.chkArchipealgo.Name = "chkArchipealgo";
+            this.chkArchipealgo.Size = new System.Drawing.Size(108, 17);
+            this.chkArchipealgo.TabIndex = 2;
+            this.chkArchipealgo.Text = "Use Archipelago as Randomizer";
+            this.chkArchipealgo.UseVisualStyleBackColor = true;
+            this.chkArchipealgo.CheckedChanged += new System.EventHandler(this.chkArchipealgo_CheckedChanged);
             // 
             // labela1
             // 
@@ -94,7 +110,7 @@ namespace LiveSplit.UI.Components
             this.labela1.Location = new System.Drawing.Point(3, 26);
             this.labela1.Name = "labela1";
             this.labela1.Size = new System.Drawing.Size(75, 20);
-            this.labela1.TabIndex = 47;
+            this.labela1.TabIndex = 48;
             this.labela1.Text = "Server Url:";
             //
             // texUrl
@@ -104,7 +120,7 @@ namespace LiveSplit.UI.Components
             this.textUrl.Location = new System.Drawing.Point(75, 23);
             this.textUrl.Name = "textUrl";
             this.textUrl.Size = new System.Drawing.Size(225, 20);
-            this.textUrl.TabIndex = 48;
+            this.textUrl.TabIndex = 49;
             this.textUrl.Text = "localhost";
             // 
             // labela2
@@ -114,7 +130,7 @@ namespace LiveSplit.UI.Components
             this.labela2.Location = new System.Drawing.Point(313, 26);
             this.labela2.Name = "labela2";
             this.labela2.Size = new System.Drawing.Size(50, 20);
-            this.labela2.TabIndex = 49;
+            this.labela2.TabIndex = 50;
             this.labela2.Text = "Port:";
             //
             // numberPort
@@ -124,7 +140,7 @@ namespace LiveSplit.UI.Components
             this.numberPort.Location = new System.Drawing.Point(348, 23);
             this.numberPort.Name = "numberPort";
             this.numberPort.Size = new System.Drawing.Size(50, 20);
-            this.numberPort.TabIndex = 50;
+            this.numberPort.TabIndex = 51;
             this.numberPort.Maximum = 65535;
             this.numberPort.Minimum = 0;
             this.numberPort.Value = 38281;
@@ -136,7 +152,7 @@ namespace LiveSplit.UI.Components
             this.labela3.Location = new System.Drawing.Point(3, 54);
             this.labela3.Name = "labela3";
             this.labela3.Size = new System.Drawing.Size(50, 20);
-            this.labela3.TabIndex = 51;
+            this.labela3.TabIndex = 52;
             this.labela3.Text = "Slot:";
             //
             // textSlot
@@ -146,7 +162,7 @@ namespace LiveSplit.UI.Components
             this.textSlot.Location = new System.Drawing.Point(33, 51);
             this.textSlot.Name = "textSlot";
             this.textSlot.Size = new System.Drawing.Size(100, 20);
-            this.textSlot.TabIndex = 52;
+            this.textSlot.TabIndex = 53;
             // 
             // labela4
             // 
@@ -155,7 +171,7 @@ namespace LiveSplit.UI.Components
             this.labela4.Location = new System.Drawing.Point(156, 54);
             this.labela4.Name = "labela4";
             this.labela4.Size = new System.Drawing.Size(75, 26);
-            this.labela4.TabIndex = 53;
+            this.labela4.TabIndex = 54;
             this.labela4.Text = "Password:";
             //
             // textPassword
@@ -165,11 +181,11 @@ namespace LiveSplit.UI.Components
             this.textPassword.Location = new System.Drawing.Point(216, 51);
             this.textPassword.Name = "textPassword";
             this.textPassword.Size = new System.Drawing.Size(150, 20);
-            this.textPassword.TabIndex = 54;
+            this.textPassword.TabIndex = 55;
+            this.textPassword.UseSystemPasswordChar = true;
             // 
-            // groupBoxSeed
+            // groupBoxArchipelago
             // 
-            //this.groupBoxArchipelago.Controls.Add(this.tableLayoutPanel5);
             this.groupBoxArchipelago.Controls.Add(this.labela1);
             this.groupBoxArchipelago.Controls.Add(this.textUrl);
             this.groupBoxArchipelago.Controls.Add(this.labela2);
@@ -178,37 +194,66 @@ namespace LiveSplit.UI.Components
             this.groupBoxArchipelago.Controls.Add(this.textSlot);
             this.groupBoxArchipelago.Controls.Add(this.labela4);
             this.groupBoxArchipelago.Controls.Add(this.textPassword);
-            this.groupBoxArchipelago.Location = new System.Drawing.Point(3, 3);
+            this.groupBoxArchipelago.Location = new System.Drawing.Point(3, chkArchipealgo.Location.Y + chkArchipealgo.Size.Height + padding + padding);
             this.groupBoxArchipelago.Name = "groupBoxArchipelago";
-            this.groupBoxArchipelago.Size = new System.Drawing.Size(460, 82);
+            this.groupBoxArchipelago.Size = new System.Drawing.Size(454, 82);
             this.groupBoxArchipelago.TabIndex = 4;
             this.groupBoxArchipelago.TabStop = false;
-            this.groupBoxArchipelago.Text = "Archipelago";
-            /*
+            this.groupBoxArchipelago.Text = "Archipelago Connection";
             // 
-            // tableLayoutPanel5
+            // chkBugs
             // 
-            this.tableLayoutPanel5.ColumnCount = 4;
-            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 95F));
-            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 191F));
-            this.tableLayoutPanel5.Controls.Add(this.labela1, 0, 0);
-            this.tableLayoutPanel5.Controls.Add(this.textUrl, 1, 0);
-            this.tableLayoutPanel5.Controls.Add(this.labela2, 2, 0);
-            this.tableLayoutPanel5.Controls.Add(this.numberPort, 3, 0);
-            this.tableLayoutPanel5.Controls.Add(this.labela3, 0, 1);
-            this.tableLayoutPanel5.Controls.Add(this.textSlot, 1, 1);
-            this.tableLayoutPanel5.Controls.Add(this.labela4, 2, 1);
-            this.tableLayoutPanel5.Controls.Add(this.textPassword, 3, 1);
-            this.tableLayoutPanel5.Location = new System.Drawing.Point(6, 19);
-            this.tableLayoutPanel5.Name = "tableLayoutPanel5";
-            this.tableLayoutPanel5.RowCount = 2;
-            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
-            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 24F));
-            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tableLayoutPanel5.Size = new System.Drawing.Size(448, 57);
-            this.tableLayoutPanel5.TabIndex = 2;
-            */
+            this.chkBugs.AutoSize = true;
+            this.chkBugs.Location = new System.Drawing.Point(7, 23);
+            this.chkBugs.Name = "chkBugs";
+            this.chkBugs.Size = new System.Drawing.Size(108, 17);
+            this.chkBugs.TabIndex = 1;
+            this.chkBugs.Text = "Randomize Ivory Bugs";
+            this.chkBugs.UseVisualStyleBackColor = true;
+            // 
+            // chkVitality
+            // 
+            this.chkVitality.AutoSize = true;
+            this.chkVitality.Location = new System.Drawing.Point(7, 43);
+            this.chkVitality.Name = "chkVitality";
+            this.chkVitality.Size = new System.Drawing.Size(108, 17);
+            this.chkVitality.TabIndex = 1;
+            this.chkVitality.Text = "Randomize Vitality Fragments";
+            this.chkVitality.UseVisualStyleBackColor = true;
+            // 
+            // chkHardMode
+            // 
+            this.chkHardMode.AutoSize = true;
+            this.chkHardMode.Location = new System.Drawing.Point(237, 23);
+            this.chkHardMode.Name = "chkHardMode";
+            this.chkHardMode.Size = new System.Drawing.Size(108, 17);
+            this.chkHardMode.TabIndex = 1;
+            this.chkHardMode.Text = "Hard Mode";
+            this.chkHardMode.UseVisualStyleBackColor = true;
+            // 
+            // groupBoxOffline
+            // 
+            this.groupBoxOffline.Controls.Add(this.chkBugs);
+            this.groupBoxOffline.Controls.Add(this.chkVitality);
+            this.groupBoxOffline.Controls.Add(this.chkHardMode);
+            this.groupBoxOffline.Location = new System.Drawing.Point(3, groupBoxArchipelago.Location.Y + groupBoxArchipelago.Height + padding);
+            this.groupBoxOffline.Name = "groupBoxOffline";
+            this.groupBoxOffline.Size = new System.Drawing.Size(454, 66);
+            this.groupBoxOffline.TabIndex = 5;
+            this.groupBoxOffline.TabStop = false;
+            this.groupBoxOffline.Text = "Offline Randomizer Settings";
+            // 
+            // groupBoxRandomizer
+            // 
+            this.groupBoxRandomizer.Controls.Add(this.chkArchipealgo);
+            this.groupBoxRandomizer.Controls.Add(this.groupBoxArchipelago);
+            this.groupBoxRandomizer.Controls.Add(this.groupBoxOffline);
+            this.groupBoxRandomizer.Location = new System.Drawing.Point(3, 3);
+            this.groupBoxRandomizer.Name = "groupBoxRandomizer";
+            this.groupBoxRandomizer.Size = new System.Drawing.Size(460, groupBoxOffline.Location.Y + groupBoxOffline.Height + (3 * padding));
+            this.groupBoxRandomizer.TabIndex = 1;
+            this.groupBoxRandomizer.TabStop = false;
+            this.groupBoxRandomizer.Text = "Randomizer Setup";
             // 
             // groupBoxFont
             // 
@@ -331,7 +376,7 @@ namespace LiveSplit.UI.Components
             // 
             // btnTextColor
             // 
-            this.btnTextColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.btnTextColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
             | System.Windows.Forms.AnchorStyles.Left)));
             this.btnTextColor.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnTextColor.Location = new System.Drawing.Point(423, 3);
@@ -363,7 +408,7 @@ namespace LiveSplit.UI.Components
             // 
             // btnShadowColor
             // 
-            this.btnShadowColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.btnShadowColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
             | System.Windows.Forms.AnchorStyles.Left)));
             this.btnShadowColor.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnShadowColor.Location = new System.Drawing.Point(160, 31);
@@ -385,7 +430,7 @@ namespace LiveSplit.UI.Components
             // 
             // btnOutlineColor
             // 
-            this.btnOutlineColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.btnOutlineColor.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
             | System.Windows.Forms.AnchorStyles.Left)));
             this.btnOutlineColor.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnOutlineColor.Location = new System.Drawing.Point(423, 31);
@@ -399,22 +444,20 @@ namespace LiveSplit.UI.Components
             // 
             this.tableLayoutPanel2.ColumnCount = 1;
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 77.80374F));
-            this.tableLayoutPanel2.Controls.Add(this.groupBox1, 0, 5);
-            this.tableLayoutPanel2.Controls.Add(this.groupBoxColor, 0, 4);
-            this.tableLayoutPanel2.Controls.Add(this.groupBoxArchipelago, 0, 0);
-            this.tableLayoutPanel2.Controls.Add(this.groupBoxFont, 0, 3);
-            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel4, 0, 2);
+            this.tableLayoutPanel2.Controls.Add(this.groupBoxRandomizer, 0, 0);
+            this.tableLayoutPanel2.Controls.Add(this.groupBoxDebug, 0, 4);
+            this.tableLayoutPanel2.Controls.Add(this.groupBoxColor, 0, 3);
+            this.tableLayoutPanel2.Controls.Add(this.groupBoxFont, 0, 2);
+            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel4, 0, 1);
             this.tableLayoutPanel2.Location = new System.Drawing.Point(0, 0);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
             this.tableLayoutPanel2.RowCount = 6;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 88F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 81F));
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, groupBoxRandomizer.Size.Height));
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 82F));
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 79F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 29F));
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(471, 420);
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 52F));
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(471, 500);
             this.tableLayoutPanel2.TabIndex = 50;
             // 
             // tableLayoutPanel4
@@ -437,7 +480,7 @@ namespace LiveSplit.UI.Components
             // 
             // btnColor1
             // 
-            this.btnColor1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.btnColor1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
             | System.Windows.Forms.AnchorStyles.Left)));
             this.btnColor1.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnColor1.Location = new System.Drawing.Point(164, 3);
@@ -459,7 +502,7 @@ namespace LiveSplit.UI.Components
             // 
             // btnColor2
             // 
-            this.btnColor2.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            this.btnColor2.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
             | System.Windows.Forms.AnchorStyles.Left)));
             this.btnColor2.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btnColor2.Location = new System.Drawing.Point(194, 3);
@@ -475,24 +518,24 @@ namespace LiveSplit.UI.Components
             this.cmbGradientType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbGradientType.FormattingEnabled = true;
             this.cmbGradientType.Items.AddRange(new object[] {
-            "Plain",
-            "Vertical",
-            "Horizontal"});
+        "Plain",
+        "Vertical",
+        "Horizontal"});
             this.cmbGradientType.Location = new System.Drawing.Point(225, 4);
             this.cmbGradientType.Name = "cmbGradientType";
             this.cmbGradientType.Size = new System.Drawing.Size(232, 21);
             this.cmbGradientType.TabIndex = 43;
             this.cmbGradientType.SelectedIndexChanged += new System.EventHandler(this.mbGradientType_SelectedIndexChanged);
             // 
-            // groupBox1
+            // groupBoxDebug
             // 
-            this.groupBox1.Controls.Add(this.tableLayoutPanel7);
-            this.groupBox1.Location = new System.Drawing.Point(3, 369);
-            this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(460, 46);
-            this.groupBox1.TabIndex = 51;
-            this.groupBox1.TabStop = false;
-            this.groupBox1.Text = "Debug options";
+            this.groupBoxDebug.Controls.Add(this.tableLayoutPanel7);
+            this.groupBoxDebug.Location = new System.Drawing.Point(3, 369);
+            this.groupBoxDebug.Name = "groupBoxDebug";
+            this.groupBoxDebug.Size = new System.Drawing.Size(460, 46);
+            this.groupBoxDebug.TabIndex = 51;
+            this.groupBoxDebug.TabStop = false;
+            this.groupBoxDebug.Text = "Debug options";
             // 
             // tableLayoutPanel7
             // 
@@ -511,9 +554,9 @@ namespace LiveSplit.UI.Components
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.tableLayoutPanel2);
-            this.Name = "MomodoraArchipelagoRandomizerSettings";
-            this.Size = new System.Drawing.Size(476, 425);
-            this.Load += new System.EventHandler(this.MomodoraArchipelagoRandomizerSettings_Load);
+            this.Name = "MomodoraRandomizerSettings";
+            this.Size = tableLayoutPanel2.Size;
+            this.Load += new System.EventHandler(this.MomodoraRandomizerSettings_Load);
             this.groupBoxArchipelago.ResumeLayout(false);
             this.tableLayoutPanel5.ResumeLayout(false);
             this.tableLayoutPanel5.PerformLayout();
@@ -526,11 +569,10 @@ namespace LiveSplit.UI.Components
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel4.ResumeLayout(false);
             this.tableLayoutPanel4.PerformLayout();
-            this.groupBox1.ResumeLayout(false);
+            this.groupBoxDebug.ResumeLayout(false);
             this.tableLayoutPanel7.ResumeLayout(false);
             this.tableLayoutPanel7.PerformLayout();
             this.ResumeLayout(false);
-
         }
 
         #endregion
@@ -567,7 +609,14 @@ namespace LiveSplit.UI.Components
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button btnOutlineColor;
-        private System.Windows.Forms.GroupBox groupBox1;
+        private System.Windows.Forms.GroupBox groupBoxDebug;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel7;
+        private System.Windows.Forms.CheckBox chkArchipealgo;
+        private System.Windows.Forms.GroupBox groupBoxOffline;
+        private System.Windows.Forms.CheckBox chkBugs;
+        private System.Windows.Forms.CheckBox chkVitality;
+        private System.Windows.Forms.CheckBox chkHardMode;
+        private System.Windows.Forms.GroupBox groupBoxRandomizer;
+
     }
 }
