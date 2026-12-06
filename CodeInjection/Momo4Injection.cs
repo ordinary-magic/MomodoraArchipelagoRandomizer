@@ -6,13 +6,11 @@ using static EasyHook.RemoteHooking;
 
 namespace Momo4Injection
 {
-
-    /*
-     * Class which will be injected into game code
-     */
+    /// <summary>
+    /// Class which will be injected into game code
+    /// </summary>
     public class Momo4Injection : IEntryPoint
     {
-        
         [DllImport("kernel32.dll")]
         static extern bool VirtualProtect(IntPtr lpAddress, uint dwSize, uint flNewProtect, out uint lpflOldProtect);
 

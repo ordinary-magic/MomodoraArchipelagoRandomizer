@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using LiveSplit.ComponentUtil;
 using System.Threading.Tasks;
+using Momo4Injection;
 using Momo4Randomizer.Archipelago;
 
 namespace Momo4Randomizer
@@ -125,6 +126,7 @@ namespace Momo4Randomizer
             // Setup the Randomizer state
             BanShopItems();
             SetupSepcialMemoryWatchers();
+            InjectionHarness.CreateInjection(gameProc.gameProc);
 
             // Check if we started the game in a shop room
             if (GameInfo.shopLocations.Contains(gameProc.ReadValue<int>(gameProc.levelIDPointer)))

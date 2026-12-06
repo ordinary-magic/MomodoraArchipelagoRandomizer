@@ -10,6 +10,8 @@
     <BuildPath>$(MSBuildThisFileDirectory)build\</BuildPath>
     <!--Shortcut for the randomizer dll file-->
     <RandomizerDir>..\Randomizer\bin\$(Platform)\$(Configuration)\$(TargetFramework)</RandomizerDir>
-    <RandomizerDll>$(RandomizerDir)\Momo4ApRandomizer.dll</RandomizerDll>
+    <RandomizerDll>$(RandomizerDir)\Momo4Randomizer.dll</RandomizerDll>
+    <InjectionDir>..\CodeInjection\bin\$(Platform)\$(Configuration)\$(TargetFramework)</InjectionDir>
+    <InjectionDll>$(InjectionDir)\Momo4Injection.dll</InjectionDll>
   </PropertyGroup>
 </Project>

@@ -7,9 +7,14 @@
   </PropertyGroup>
   <ItemGroup>
     <!--Todo: abstract out the game monitor and remove the livesplit dependency. -->
-    <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll">  
+    <PackageReference Include="EasyHook" Version="2.7.7097" />
+    <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Reference>
     <PackageReference Include="Archipelago.MultiClient.Net" Version="6.6.0" />
+  </ItemGroup>
+    <!-- Include the ipc interface. -->
+  <ItemGroup>
+    <Reference Include="$(InjectionDll)"/>
   </ItemGroup>
 </Project>

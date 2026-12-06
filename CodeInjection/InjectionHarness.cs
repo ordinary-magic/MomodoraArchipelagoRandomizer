@@ -5,13 +5,12 @@ using System.Reflection;
 using System.Runtime.Remoting;
 using System.Runtime.Remoting.Channels.Ipc;
 using EasyHook;
-using Momo4Injection;
 
-namespace MomodoraArchipelago
+namespace Momo4Injection
 {
-    /*
-     * Class which will communicate with the injection
-     */
+    /// <summary>
+    /// Class which will communicate with the injection
+    /// </summary>
     public class InjectionHarness
     {
         public static IpcServerChannel ipcServer;
