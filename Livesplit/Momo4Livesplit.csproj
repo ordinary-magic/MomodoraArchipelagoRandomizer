@@ -17,7 +17,7 @@
   <!--Copy the built dll, and all non-livesplit dependencies to the build folder -->
   <Target Name="CopyToBuildFolder" AfterTargets="Build">
       <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BuildPath)\Livesplit" />
-      <Copy SourceFiles="$(TargetDir)Momo4ApRandomizer.dll" DestinationFolder="$(BuildPath)\Livesplit" />
+      <Copy SourceFiles="$(TargetDir)Momo4Randomizer.dll" DestinationFolder="$(BuildPath)\Livesplit" />
       <Copy SourceFiles="$(TargetDir)Archipelago.MultiClient.Net.dll" DestinationFolder="$(BuildPath)\Livesplit" />
       <Copy SourceFiles="$(TargetDir)Newtonsoft.Json.dll" DestinationFolder="$(BuildPath)\Livesplit" />
   </Target>

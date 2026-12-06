@@ -5,48 +5,132 @@ using System.Linq;
 using System.Text;
 using LiveSplit.ComponentUtil;
 using System.Threading.Tasks;
+using Momo4Randomizer.Archipelago;
 
 namespace Momo4Randomizer
 {
+    /// <summary>
+    /// Class to manage the randomizer state during runtime.
+    /// </summary>
     public class Randomizer
     {
-        // Communication Objects //
-        private GameMonitor gameProc;
-        private ArchipelagoClient archipelago;
-        private Action<string> ShowMessage;
-        private Action<string> LogMessage;
+        // Operational Classes //
+        private readonly GameMonitor gameProc;
+        private readonly RandomizationProvider random;
+        private readonly IRandomizationSettings config;
+        private readonly IGameEventSubscriber events; // can be null
+        private readonly Action<string> ShowMessage;
+        private readonly Action<string> LogMessage;
 
         // Randomizer State //
         private bool shopping = false;
         private readonly List<int> deferredItemQueue = new List<int>();
         private string deferredDeathCause = null;
         private readonly object inventoryLock = new object();
-        private ProgressTracker progress = new ProgressTracker();
+        private readonly ProgressTracker progress = new ProgressTracker();
+        private bool randomizerKill = false;
 
         // Shop Randomization State //
         public string[] shopItemNames = new string[GameInfo.SHOP_SIZE];
         public List<List<int>> shopItems = new List<List<int>> {
-        new List<int> {8, 9, 10},
-        new List<int> {9},
-        new List<int> {11, 12},
-        new List<int> {13},
-        new List<int> {14, 10},
-        new List<int> {15, 10, 16},
-        new List<int> {17, 18, 19}
-    };
+            new List<int> {8, 9, 10},
+            new List<int> {9},
+            new List<int> {11, 12},
+            new List<int> {13},
+            new List<int> {14, 10},
+            new List<int> {15, 10, 16},
+            new List<int> {17, 18, 19}
+        };
         public static readonly List<int>[] shopPointers = new List<int>[]
         {
-        new List<int>(),
-        new List<int>(),
-        new List<int>()
+            new List<int>(),
+            new List<int>(),
+            new List<int>()
         };
 
-        private Randomizer(GameMonitor game, ArchipelagoClient ap, Action<string> show, Action<string> log)
+        /// <summary>
+        /// Create the randomizer object.
+        /// All non-optional fields are required (non-null).
+        /// </summary>
+        /// <seealso cref="CreateRandomizer"/>
+        private Randomizer(GameMonitor game, RandomizationProvider rand, IRandomizationSettings settings, Action<string> show, Action<string> log, IGameEventSubscriber events = null)
         {
             gameProc = game;
-            archipelago = ap;
+            random = rand;
+            config = settings;
             ShowMessage = show;
             LogMessage = log;
+            this.events = events;
+        }
+
+        /// <summary>
+        /// Factory to create and initialize a randomizer using a generic randomization source.
+        /// </summary>
+        /// <param name="gameProc">The momodora reverie under the moonlight game process monitor.</param>
+        /// <param name="provider">The randomization provider which will provide the randomization details for our setup.</param>
+        /// <param name="settings">The randomization settings for this run.</param>
+        /// <param name="ShowMessage">A delegate to show a message to the player.</param>
+        /// <param name="LogMessage">A delegate to log a message in a file.</param>
+        /// <returns>An awaitable task with an initialzed randomizer object.</returns>
+        public async static Task<Randomizer> CreateRandomizer(GameMonitor game, RandomizationProvider provider, IRandomizationSettings settings, Action<string> show, Action<string> log)
+        {
+            var rando = new Randomizer(game, provider, settings, show, log);
+            await rando.InitiazeRandomizer();
+            return rando;
+        }
+
+        /// <summary>
+        /// Factory to create and initialze an archipealgo connected randomizer.
+        /// </summary>
+        /// <param name="gameProc">The momodora reverie under the moonlight game process monitor.</param>
+        /// <param name="url">The url of the ap server.</param>
+        /// <param name="port">The port for the ap server.</param>
+        /// <param name="slot">The slot number for the ap connection.</param>
+        /// <param name="password">The password for the ap conenction.</param>
+        /// <param name="ShowMessage">A delegate to show a message to the player.</param>
+        /// <param name="LogMessage">A delegate to log a message in a file.</param>
+        /// <returns>An awaitable task with an initialzed randomizer object, or null if it was not completed successfully.</returns>
+        public async static Task<Randomizer> CreateRandomizer(GameMonitor gameProc, string url, int port, string slot, string password, Action<string> ShowMessage, Action<string> LogMessage)
+        {
+            // Connect to the archipelago session
+            if (ArchipelagoClient.Connect(url, port, slot, password, ShowMessage, LogMessage) is ArchipelagoClient client)
+            {
+                // Create and then initialize the randomizer
+                var rando = new Randomizer(gameProc, client, client, ShowMessage, LogMessage, client);
+                await rando.InitiazeRandomizer();
+                return rando;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Initialize the randomizer.
+        /// </summary>
+        /// <remarks>
+        /// In almost all cases, this should be paired with the contstructer via a factory method.
+        /// </remarks>
+        /// <seealso cref="CreateRandomizer"/>
+        private async Task InitiazeRandomizer()
+        {
+            // Load saved randomizer progress
+            progress.LoadRandomizerState(random, LogMessage);
+
+            // Setup the randomization
+            await random.InitializeRandomizer(
+                CreateLocationMemoryWatcher,
+                ManuallyGrantItem,
+                KillPlayer
+            );
+
+            // Setup the Randomizer state
+            BanShopItems();
+            SetupSepcialMemoryWatchers();
+
+            // Check if we started the game in a shop room
+            if (GameInfo.shopLocations.Contains(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
+                ModifyShopInventory(gameProc.ReadValue<int>(gameProc.levelIDPointer));
+
+            ShowMessage("Randomization Complete!");
         }
 
         /// <summary>
@@ -69,7 +153,8 @@ namespace Momo4Randomizer
                 if (current > old)
                 {
                     progress.LoadVariables(LogMessage);
-                    archipelago.NotifyPlayerDeath(gameProc.ReadValue<int>(gameProc.levelIDPointer));
+                    events?.OnPlayerDeath(gameProc.ReadValue<int>(gameProc.levelIDPointer), randomizerKill);
+                    randomizerKill = false; // no matter its original state, its false now
                 }
             };
 
@@ -79,7 +164,7 @@ namespace Momo4Randomizer
                 if (current > old)
                 {
                     progress.SaveVariables(LogMessage);
-                    archipelago.Save();
+                    events?.OnSave();
                 }
             };
 
@@ -91,12 +176,12 @@ namespace Momo4Randomizer
                 {
                     Debug.WriteLine("Respawning");
                     gameProc.UpdateChargeItemWatchers(); // Update the watchers so they know about the inventory reset.
-                    archipelago.ResyncArchipeligoItemsOnDeath(ArchipelagoGrantItem);
+                    events?.OnRespawning(ManuallyGrantItem);
                 }
 
                 // Check if HP loss should kill the player
                 else if (current != 0 && current < old)
-                    if (archipelago.ShouldFastKill(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
+                    if (config.ShouldFastKill(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
                     {
                         gameProc.WriteValue<double>(gameProc.currentHealthPointer, 0);
                     }
@@ -109,52 +194,12 @@ namespace Momo4Randomizer
         }
 
         /// <summary>
-        /// Factory to create and initialze the randomizer.
-        /// </summary>
-        /// <param name="gameProc">The momodora reverie under the moonlight game process monitor.</param>
-        /// <param name="url">The url of the ap server.</param>
-        /// <param name="port">The port for the ap server.</param>
-        /// <param name="slot">The slot number for the ap connection.</param>
-        /// <param name="password">The password for the ap conenction.</param>
-        /// <param name="ShowMessage">A delegate to show a message to the player.</param>
-        /// <param name="LogMessage">A delegate to log a message in a file.</param>
-        /// <returns>An awaitable task with an initialzed randomizer object, or null if it was not completed successfully.</returns>
-        public async static Task<Randomizer> InitializeRandomizer(GameMonitor gameProc, string url, int port, string slot, string password, Action<string> ShowMessage, Action<string> LogMessage)
-        {
-            // Connect to the archipelago session
-            if (ArchipelagoClient.Connect(url, port, slot, password, ShowMessage) is ArchipelagoClient client)
-            {
-
-                // Initialize the randomizer
-                var rando = new Randomizer(gameProc, client, ShowMessage, LogMessage);
-                rando.progress.LoadRandomizerState(client, LogMessage);
-                await client.InitializeRandomizer(
-                    rando.KillPlayer,
-                    rando.ArchipelagoGrantItem,
-                    rando.CreateLocationMemoryWatcherLogMessage
-                );
-
-                rando.BanShopItems();
-                rando.SetupSepcialMemoryWatchers();
-
-                // Check if we started the game in a shop room
-                if (GameInfo.shopLocations.Contains(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
-                    rando.ModifyShopInventory(gameProc.ReadValue<int>(gameProc.levelIDPointer));
-
-                ShowMessage("Randomization Complete!");
-
-                return rando;
-            }
-            return null;
-        }
-
-        /// <summary>
         /// Function to setup a memory watcher to preform a specific location check.
         /// </summary>
         /// <param name="locationID">the id of the location to setup the watcher at</param>
         /// <param name="newItemID">the ID of the item to give at the location</param>
         /// <param name="itemName">the name of the item to show to the user</param>
-        private void CreateLocationMemoryWatcherLogMessage(int locationID, int newItemID, string itemName)
+        private void CreateLocationMemoryWatcher(int locationID, int newItemID, string itemName)
         {
             if (8 <= locationID && locationID <= 19)// If item is a shop item
             {
@@ -183,7 +228,7 @@ namespace Momo4Randomizer
                             ShowMessage($"Got {itemName}!");
 
                             // Tell Archipelago that we checked a location
-                            archipelago.NotifyLocationChecked(locationID);
+                            events?.OnLocationChecked(locationID);
                         }
                     });
 
@@ -228,10 +273,10 @@ namespace Momo4Randomizer
         }
 
         /// <summary>
-        /// Archipelago wrapper for the grant item function
+        /// Wrapper for the grant item function, to manually give the player an item.
         /// </summary>
         /// <param name="id">id of item to give</param>
-        private void ArchipelagoGrantItem(int id)
+        private void ManuallyGrantItem(int id)
         {
             lock (inventoryLock)
             {
@@ -260,6 +305,7 @@ namespace Momo4Randomizer
         /// </summary>
         public void Update()
         {
+            //ShowMessage("tick");
             if (gameProc.InGame && gameProc.VerifyProcessRunning())
             {
                 // Unsure if this is actually required? it seems like it should happen automatically?
@@ -371,7 +417,7 @@ namespace Momo4Randomizer
                 RemoveChargeItem((int)Items.Passiflora, gameProc.passifloraWatcher.Current - gameProc.passifloraWatcher.Old);
                 return Items.Passiflora;
             }
-            else if (gameProc.ivoryBugWatcher.Changed && archipelago.Bugs)
+            else if (gameProc.ivoryBugWatcher.Changed && config.BugsEnabled)
             {
                 LogMessage("\nRemoving IB\n");
                 RemoveChargeItem((int)Items.IvoryBug, 1);
@@ -382,7 +428,7 @@ namespace Momo4Randomizer
                 LogMessage("\nRemoving Crest Frag\n");
                 return RemoveCrestFragment();
             }
-            else if (gameProc.vitalityFragmentWatcher.Changed && archipelago.Vitality)
+            else if (gameProc.vitalityFragmentWatcher.Changed && config.VitalityEnabled)
             {
                 LogMessage("\nRemoving Vit Frag\n");
                 AdjustVitalityFragments(-1);
@@ -781,7 +827,7 @@ namespace Momo4Randomizer
                             GrantItem(currentShopItems[listPosition], IntPtr.Zero);
 
                         // Tell Archipelago
-                        archipelago.NotifyLocationChecked(originalItem);
+                        events?.OnLocationChecked(originalItem);
                     }
                 }
             }
@@ -981,11 +1027,14 @@ namespace Momo4Randomizer
         /// </summary>
         public void Teardown()
         {
-            archipelago.Disconnect();
-            ResetShops();
+            random.Teardown();
+
+            if (gameProc.InGame && gameProc.VerifyProcessRunning())
+                ResetShops();
+
+            // Dont need to teardown watchers, since they just stop being updated instead.
         }
 
-        // TODO: this is causing an error to be thrown on close, need to investigate why
         private void ResetShops()
         {
             foreach (var room in GameInfo.shopLocations)
@@ -998,12 +1047,12 @@ namespace Momo4Randomizer
         /// <param name="cause">String describing the cause of the death.</param>
         private void KillPlayer(string cause)
         {
-            if (archipelago.ShouldDeathLink(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
+            if (config.ShouldDeathLink(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
             {
                 if (!shopping)
                 {
                     ShowMessage($"Killed by {cause}.");
-                    archipelago.IgnoreNextDeath = true;
+                    randomizerKill = true;
                     gameProc.WriteValue<double>(gameProc.currentHealthPointer, 0);
                 }
                 else deferredDeathCause = cause;
@@ -1020,7 +1069,7 @@ namespace Momo4Randomizer
                     // Cutscene State 1000 is triggered on boss death. We check that + room id to ensure the right state.
                     int levelID = gameProc.ReadValue<int>(gameProc.levelIDPointer);
                     if (current == 1000 && levelID == GameInfo.FINAL_BOSS_LEVEL_ID)
-                        archipelago.CheckVictoryConditionOnBossKill(progress.hasFoundGreenLeaf);
+                        events?.OnFinalBossKill(progress.hasFoundGreenLeaf);
                 });
         }
 
@@ -1035,7 +1084,7 @@ namespace Momo4Randomizer
             // Trigger when the player's form changes
             watcher.OnChanged += (old, current) =>
             {
-                archipelago.Say("Meow :3");
+                events?.Say("Meow :3");
                 watcher.Enabled = false;
             };
         }
@@ -1048,7 +1097,7 @@ namespace Momo4Randomizer
             var watcher = gameProc.CreateSpecialMemoryWatcher<double>(gameProc.spiderMerchantPointer, (old, current) =>
                 {
                     //ShowMessage($"Spider: ({old} -> {current})."); // DEBUG
-                    if (archipelago.ShouldSpiderMerchantKill() && current > old)
+                    if (config.ShouldSpiderMerchantKill() && current > old)
                     {
                         ShowMessage("Killed a Spider and Died of Guilt");
                         gameProc.WriteValue<double>(gameProc.currentHealthPointer, 0);

@@ -10,9 +10,8 @@ using System.Linq;
 using Archipelago.MultiClient.Net.Packets;
 using System.Collections.Concurrent;
 
-namespace Momo4Randomizer
+namespace Momo4Randomizer.Archipelago
 {
-
     public enum Goal : int
     {
         AnyPercent = 0,
@@ -31,14 +30,11 @@ namespace Momo4Randomizer
     /// <summary>
     /// Class to manage the archipelago state for the momodora randomizer
     /// </summary>
-    public class ArchipelagoClient
+    public class ArchipelagoClient : RandomizationProvider, IRandomizationSettings, IGameEventSubscriber
     {
         // Constants
         public static readonly int FINAL_BOSS_LOCATION = GameInfo.RANDOMIZER_SOURCE_AMOUNT;
         public const int PROTOCOL_VERISON = 10400; // 1.04.00
-
-        // Delegates
-        public delegate void SetupLocationDelegate(int locationID, int itemID, string name);
 
         // Fields
         private long apBaseIDOffset; // Archipelago server items/locations will start at this number instead of 0
@@ -51,52 +47,51 @@ namespace Momo4Randomizer
         private readonly ConcurrentQueue<ItemInfo> itemsGivenSinceLastSave = new ConcurrentQueue<ItemInfo>(); // Items we recieved since the last time we saved.
         private readonly List<long> offlineLocations = new List<long>(); // place to store locations scouted while offline that the server needs know about
         private readonly ArchipelagoSession apSession;
-        private readonly Action<string> SendMessage;
 
         // Properties
         private DeathLinkService DeathLink { get; set; }
         public bool HasSaveData { get => savedItemCount != 0; }
         public bool IgnoreNextDeath { get; set; } = false; // tell archipelago not to deathlink the next time the player dies
-        public bool Bugs { get; private set; } = false;
-        public bool Vitality { get; private set; } = false;
+        public bool BugsEnabled { get; private set; } = false;
+        public bool VitalityEnabled { get; private set; } = false;
         public bool HardMode { get; private set; } = false;
 
         /// <summary>
         /// Constructor for an AP client. (wish i could use primary constructors...)
         /// </summary>
         /// <param name="apSession">An active connection to the archipealgo server.</param>
-        /// <param name="SendMessage">Delegate method to send a message to the player.</param>
-        private ArchipelagoClient(ArchipelagoSession apSession, Action<string> SendMessage)
+        /// <param name="ShowMessage">Delegate method to send a message to the player.</param>
+        /// <param name="ShowMessage">Delegate method to write to the logfile.</param>
+        private ArchipelagoClient(ArchipelagoSession apSession, Action<string> ShowMessage, Action<string> Log) : base(ShowMessage, Log)
         {
             this.apSession = apSession;
-            this.SendMessage = SendMessage;
         }
 
         /// <summary>
         /// Connect to the Archipelago Server using the provided connection info.
         /// </summary>
         /// <returns>The Archipelago client object if successfull, or null otherwise.</returns>
-        public static ArchipelagoClient Connect(string url, int port, string slot, string password, Action<string> SendMessage)
+        public static ArchipelagoClient Connect(string url, int port, string slot, string password, Action<string> ShowMessage, Action<string> Log)
         {
-            var (login, session) = TryToConnect(url, port, slot, password, SendMessage);
+            var (login, session) = TryToConnect(url, port, slot, password, ShowMessage);
 
             if (login is LoginFailure)
             {
                 // Try connecting twice (this works surprisingly often (the library is not good))
-                (login, session) = TryToConnect(url, port, slot, password, SendMessage);
+                (login, session) = TryToConnect(url, port, slot, password, ShowMessage);
 
                 if (login is LoginFailure failure)
                 {
                     //MessageBox.Show($"Could not connect to archipelago server {url}:{port}:\n" + string.Join("\n", failure.Errors));
-                    SendMessage($"Could not connect to archipelago server {url}:{port}:\n" + string.Join("\n", failure.Errors));
-                    SendMessage(failure.Errors[0]);
+                    ShowMessage($"Could not connect to archipelago server {url}:{port}:\n" + string.Join("\n", failure.Errors));
+                    ShowMessage(failure.Errors[0]);
                 }
             }
 
             if (!(login is LoginSuccessful success) || session == null)
                 return null;
 
-            var client = new ArchipelagoClient(session, SendMessage);
+            var client = new ArchipelagoClient(session, ShowMessage, Log);
             client.InitializeSlotData(success.SlotData);
 
             return client;
@@ -120,11 +115,11 @@ namespace Momo4Randomizer
 
             // This is fine, we are designed to be backwards compatible
             if (serverVersion <= PROTOCOL_VERISON)
-                SendMessage("INFO: Apworld can be updated.");
+                ShowMessage("INFO: Apworld can be updated.");
 
             // This is potentially breaking
             else if (serverVersion >= PROTOCOL_VERISON)
-                SendMessage("WARNING: Game Mod is out of date!");
+                ShowMessage("WARNING: Game Mod is out of date!");
 
             // Check if we are in hard mode (must use ContainsKey since old server versions dont have this)
             if (slotData.TryGetValue("hard_mode", out object value))
@@ -181,10 +176,10 @@ namespace Momo4Randomizer
         /// <param name="KillPlayer">Delegate to kill the player (with a cause of death string).</param>
         /// <param name="GiveItem">Delegate to give an item to the player.</param>
         /// <param name="SetupLocation">Delegate to set a location's item.</param>
-        public async Task InitializeRandomizer(Action<string> KillPlayer, Action<int> GiveItem, SetupLocationDelegate SetupLocation)
+        public override async Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> GiveItem, Action<string> KillPlayer)
         {
             // Get the locations from the server and setup our replacements
-            SendMessage("Initializing Randomizer...");
+            ShowMessage("Initializing Randomizer...");
             await SetupLocations(SetupLocation, apSession.Locations.ScoutLocationsAsync(false, apSession.Locations.AllLocations.ToArray()));
 
             // Initialize Items
@@ -197,9 +192,9 @@ namespace Momo4Randomizer
         }
 
         /// <summary>
-        /// Disconnect from the server
+        /// Disconnect from the server on randomizer teardown
         /// </summary>
-        public async void Disconnect()
+        public override async void Teardown()
         {
             // Would prefer to synchronously wait on this but for some reason it takes almost 5 mins.
             await apSession.Socket.DisconnectAsync();
@@ -227,8 +222,8 @@ namespace Momo4Randomizer
                 string name = scoutedItem.ItemDisplayName ?? scoutedItem.ItemName;
 
                 // Set ivory bug and vitality fragment flags
-                if (gameItemID == (int)Items.IvoryBug) Bugs = true;
-                if (gameItemID == (int)Items.VitalityFragment) Vitality = true;
+                if (gameItemID == (int)Items.IvoryBug) BugsEnabled = true;
+                if (gameItemID == (int)Items.VitalityFragment) VitalityEnabled = true;
 
                 // Handle other player's items by making them an Archipelago item with a relevant name
                 if (scoutedItem.Player.Slot != apSession.ConnectionInfo.Slot)
@@ -258,21 +253,21 @@ namespace Momo4Randomizer
         /// Check if we have beaten the game and report to archipelago if we have.
         /// </summary>
         /// <param name="haveGreenLeaf">does the player have the green leaf item.</param>
-        public void CheckVictoryConditionOnBossKill(bool haveGreenLeaf)
+        public void OnFinalBossKill(bool haveGreenLeaf)
         {
             // 100% Needs every item
             if (goalSetting == Goal.AllItems)
                 if (CheckAllItemsDone())
                     CompleteGame();
                 else
-                    SendMessage($"{apSession.Locations.AllMissingLocations.Count() - 1} Locations To Go");
+                    ShowMessage($"{apSession.Locations.AllMissingLocations.Count() - 1} Locations To Go");
 
             // True ending needs the green leaf
             else if (goalSetting == Goal.TrueEnding)
                 if (haveGreenLeaf)
                     CompleteGame();
                 else
-                    SendMessage("Missing Green Leaf");
+                    ShowMessage("Missing Green Leaf");
 
             // Any% need only beat the boss
             else CompleteGame();
@@ -283,27 +278,11 @@ namespace Momo4Randomizer
         /// </summary>
         public void CompleteGame()
         {
-            NotifyLocationChecked(FINAL_BOSS_LOCATION);
+            OnLocationChecked(FINAL_BOSS_LOCATION);
             apSession.Socket.SendPacket(new StatusUpdatePacket
             {
                 Status = ArchipelagoClientState.ClientGoal
             });
-        }
-
-        /// <summary>
-        /// Reconstruct what items have been purchased based on what locations the server knows about.
-        /// </summary>
-        /// <param name="shopLocationIDs">the original location # of each shop item</param>
-        /// <returns>a list of shops, with true/false for each item in the shop</returns>
-        public List<List<bool>> GetBoughtItems(List<List<int>> shopLocationIDs)
-        {
-            var boughtItems = new List<List<bool>>();
-            var checkedItems = apSession.Locations.AllLocationsChecked;
-
-            foreach (var shopContents in shopLocationIDs)
-                boughtItems.Add(shopContents.Select(HasLocation).ToList());
-
-            return boughtItems;
         }
 
         /// <summary>
@@ -317,7 +296,7 @@ namespace Momo4Randomizer
             // Only give items that didnt come from this game
             if (item.LocationGame != apSession.ConnectionInfo.Game)
             {
-                SendMessage($"Got {item.ItemName} from {item.Player.Name}!");
+                ShowMessage($"Got {item.ItemName} from {item.Player.Name}!");
                 await Task.Run(() => GiveItem((int)(item.ItemId - apBaseIDOffset)));
             }
         }
@@ -330,16 +309,6 @@ namespace Momo4Randomizer
         public bool HasItem(int itemToCheck)
         {
             return apSession.Items.AllItemsReceived.Any(item => (item.ItemId - apBaseIDOffset) == itemToCheck);
-        }
-
-        /// <summary>
-        /// Check archipelago to see which of the items in a list have been obtained by the player
-        /// </summary>
-        /// <param name="itemsToCheck">the items to check</param>
-        /// <returns>a list of bools corresponding to each item in the list (true if obtained, false otherwise)</returns>
-        public List<bool> HasItems(List<int> itemsToCheck)
-        {
-            return itemsToCheck.Select(HasItem).ToList();
         }
 
         /// <summary>
@@ -368,7 +337,7 @@ namespace Momo4Randomizer
         /// Tell the Archipelago Server that we checked a location
         /// </summary>
         /// <param name="location">the randomizer id of the location that was checked</param>
-        public void NotifyLocationChecked(int location)
+        public void OnLocationChecked(int location)
         {
             if (apSession.Socket.Connected)
                 apSession.Locations.CompleteLocationChecks(location + apBaseIDOffset);
@@ -379,18 +348,14 @@ namespace Momo4Randomizer
             }
         }
 
-        /*
-         * Tell archipelago that the player died (in case of deatlink games)
-         * levelID = the id of the level where the player died.
-         */
-        public void NotifyPlayerDeath(int levelID)
+        /// <summary>
+        /// Tell archipelago that the player died (in case of deatlink games)
+        /// </summary>
+        /// <param name="levelID">the id of the level where the player died</param>
+        /// <param name="byRandomizer">Was the player killed by the randomizer, rather than the game?</param>
+        public void OnPlayerDeath(int levelID, bool byRandomizer)
         {
-            if (IgnoreNextDeath)
-            {
-                IgnoreNextDeath = false;
-
-            }
-            else if (ShouldDeathLink(levelID))
+            if (!byRandomizer && ShouldDeathLink(levelID))
             {
                 // Check which (if any) boss killed us
                 GameInfo.bossNameDictionary.TryGetValue(levelID, out string cause);
@@ -399,7 +364,7 @@ namespace Momo4Randomizer
                 // If we are disconnected, dont send the deathlink, but dont reset the counter either
                 if (--deathLinkCounter <= 0 && apSession.Socket.Connected)
                 {
-                    SendMessage($"Sending Death: {cause ?? "overworld"}");
+                    ShowMessage($"Sending Death: {cause ?? "overworld"}");
 
                     string name = apSession.Players.ActivePlayer.Name;
                     string reason = $"{name} died to {cause ?? "the overworld"}";
@@ -411,9 +376,9 @@ namespace Momo4Randomizer
                 else if (apSession.Socket.Connected)
                 {
                     if (deathLinkCounter > 1)
-                        SendMessage?.Invoke($"{deathLinkCounter} Lives Till Deathlink");
+                        ShowMessage?.Invoke($"{deathLinkCounter} Lives Till Deathlink");
                     else
-                        SendMessage?.Invoke($"Next Death Will Deathlink.");
+                        ShowMessage?.Invoke($"Next Death Will Deathlink.");
                 }
             }
         }
@@ -422,7 +387,7 @@ namespace Momo4Randomizer
         /// Issue the player all items which were lost on death.
         /// </summary>
         /// <param name="GiveItem">Delegate to give an item to the player in game.</param>
-        public void ResyncArchipeligoItemsOnDeath(Action<int> GiveItem)
+        public void OnRespawning(Action<int> GiveItem)
         {
             // Re-issue the missing items
             while (itemsGivenSinceLastSave.TryDequeue(out var item))
@@ -453,7 +418,7 @@ namespace Momo4Randomizer
         /// <summary>
         /// Save local data to the server and update the saved item counter.
         /// </summary>
-        public void Save()
+        public void OnSave()
         {
             // Have to clear the list one at a time due to api limits
             while (itemsGivenSinceLastSave.TryDequeue(out var _))

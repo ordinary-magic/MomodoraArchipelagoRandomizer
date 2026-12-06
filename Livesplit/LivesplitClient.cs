@@ -1,5 +1,6 @@
 using LiveSplit.Model;
 using Momo4Randomizer;
+using Momo4Randomizer.Offline;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -56,19 +57,30 @@ namespace LiveSplit.UI.Components
 
                 // Archipelago setup contains a lot of server connection and 
                 // data retrieval waiting that is better done asynchronously.
+                // Both versions do a large amount of setup work on the game process here.
                 Task.Run(() => InitializeRandomizer(gameProc));
             }
         }
 
-        // Shim to fetch the return value from Randomizer.InitializeRandomizer asyncronously 
+        // Shim to call Randomizer.CreateRandomizer asyncronously
         private async void InitializeRandomizer(GameMonitor game)
         {
-            randomizer = await Randomizer.InitializeRandomizer(game,
-                settings.GetServerAddress(), settings.GetServerPort(), settings.GetSlot(), settings.GetServerPassword(),
-                ShowMessage, LogEvent);
+            if (settings.ApEnabled)
+                randomizer = await Randomizer.CreateRandomizer(game,
+                    settings.GetServerAddress(), settings.GetServerPort(), settings.GetSlot(), settings.GetServerPassword(),
+                    ShowMessage, LogEvent);
+            else
+            {
+                var randoSettings = settings.GetOfflineSettings();
+                var offline = new OfflineRandomization(randoSettings, ShowMessage, LogEvent);
+                randomizer = await Randomizer.CreateRandomizer(game, offline, randoSettings, ShowMessage, LogEvent);
+            }
+
+            if (randomizer == null)
+                ShowMessage($"Failed to initialze the randomizer.");
         }
 
-        public string ComponentName => "Momodora Archipelago Randomizer";
+        public string ComponentName => "Momodora Randomizer";
 
         public float HorizontalWidth { get; set; }
 
@@ -178,7 +190,6 @@ namespace LiveSplit.UI.Components
             RandomizerLabel.Text = message;
         }
 
-
         /// <summary>
         /// Log a game event.
         /// </summary>
@@ -205,7 +216,7 @@ namespace LiveSplit.UI.Components
             if (settings.logEnabled == true)
             {
                 Debug.WriteLine("Creating event log file");
-                var path = "Components/MomodoraArchipelagoRandomizer.log";
+                var path = "Components/MomodoraRandomizer.log";
                 try
                 {
                     File.AppendAllText(path, "Running on version " + gameProc?.Version ?? 0 + "\n");

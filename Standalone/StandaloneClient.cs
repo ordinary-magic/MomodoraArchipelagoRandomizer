@@ -1,15 +1,12 @@
 using System;
 using System.Drawing;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Xml.Serialization;
 using Microsoft.Extensions.Logging;
 using Momo4Randomizer;
 using Serilog;
 
 namespace Momo4Standalone
 {
-
     /// <summary>
     /// Standlone momodora 4 archipelago launcher.
     /// </summary>
@@ -48,13 +45,9 @@ namespace Momo4Standalone
             Controls.Add(MakeStatusPanel());
             Controls.Add(MakeMessageLog());
             ResizeMessageLog();
-
-            /*
-            // DEBUG:
-            SendMessage("Hello!");
-            SendMessage("I AM MOMO!!");
-            SendMessage("meow mewo :3", Color.Purple);
-            */
+            
+            // Must start this in the main thread, so just do it here since it checks for a connected randomizer anyway
+            updateTimer = StartUpdates();
         }
 
         public void ResizeMessageLog()
@@ -105,7 +98,7 @@ namespace Momo4Standalone
         {
             connectButton = new Button()
             {
-                Text = "Connect",
+                Text = "Randomize",
                 //Image = ,
                 ForeColor = Color.Blue,
                 Anchor = AnchorStyles.Right,
@@ -145,6 +138,7 @@ namespace Momo4Standalone
             var loggerFactory = new LoggerFactory();
             var loggerConfig = new LoggerConfiguration()
                 .WriteTo.File(logfile, rollingInterval: RollingInterval.Day)
+                .MinimumLevel.Debug()
                 .CreateLogger();
             loggerFactory.AddSerilog(loggerConfig);
             return loggerFactory.CreateLogger<StandaloneClient>();
@@ -183,41 +177,40 @@ namespace Momo4Standalone
         private void ConnectClick(object sender, EventArgs e)
         {
             connectButton.Enabled = false; // dont let this fire more than once
-            new ConnectionSetup(OnConnectMenuExit, SendMessage).Show();
+            var setup = new SetupWindow(OnSetupFinished, OnSetupClosed, SendMessage, text => LogFile.LogDebug(text));
+            setup.Show();
         }
 
         /// <summary>
-        /// Method called by the connection setup menu when it is done.
+        /// Method called by the randomizer setup window when it's done.
         /// </summary>
-        private void OnConnectMenuExit(string addr, int port, string slot, string password)
+        private void OnSetupFinished(Randomizer randomizer)
         {
-            SendMessage("Setting Up Randomizer...");
-            Task.Run(() => InitialzeRandomizer(addr, port, slot, password));
-            updateTimer = StartUpdates();
-        }
+            this.randomizer = randomizer;
 
-        /// <summary>
-        /// Async method to create the randomizer object
-        /// </summary>
-        private async void InitialzeRandomizer(string addr, int port, string slot, string password)
-        {
-            var game = GameMonitor.TryConnectToGame();
-            if (game != null)
-                randomizer = await Randomizer.InitializeRandomizer(
-                    game, addr, port, slot, password, SendMessage, text => LogFile.LogDebug(text));
-            else
-                SendMessage("Could not connect to game process!");
-
-            // Re-enable the connect button if the randomizer is not valid
-            if (randomizer == null)
-                connectButton.Enabled = true;
-            else
+            if (randomizer != null)
             {
                 randomizerStatus.Text = "Ready";
-                randomizerStatus.ForeColor = Color.ForestGreen;
+                randomizerStatus.ForeColor = Color.DarkGreen;
             }
+            else
+                connectButton.Enabled = true;
         }
 
+        /// <summary>
+        /// Callback invoked when the setup window closes, regardless of completion state.
+        /// </summary>
+        private void OnSetupClosed()
+        {
+            // if the form closed without setting up a randomizer, then we need to re-enable the button.
+            if (randomizer == null)
+                connectButton.Enabled = true;
+        }
+
+        /// <summary>
+        /// Create and start a timer to poll the randomizer state periodically.
+        /// </summary>
+        /// <returns>The timer.</returns>
         public Timer StartUpdates()
         {
             Timer update = new Timer()
@@ -232,8 +225,8 @@ namespace Momo4Standalone
         private void Disconnect()
         {
             SendMessage("Shutting down randomizer...");
-            randomizer?.Teardown();
             updateTimer?.Stop();
+            randomizer?.Teardown();
             randomizer = null;
             SendMessage("Shutdown Complete!");
         }

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Xml;
+using Momo4Randomizer.Offline;
 
 namespace LiveSplit.UI.Components
 {
@@ -78,7 +79,7 @@ namespace LiveSplit.UI.Components
             chkLog.DataBindings.Add("Checked", this, "logEnabled", false, DataSourceUpdateMode.OnPropertyChanged);
         }
 
-        private void MomodoraArchipelagoRandomizerSettings_Load(object sender, EventArgs e)
+        private void MomodoraRandomizerSettings_Load(object sender, EventArgs e)
         {
             chkColor_CheckedChanged(sender, e);
             chkFont_CheckedChanged(sender, e);
@@ -123,6 +124,10 @@ namespace LiveSplit.UI.Components
             return textPassword.Text;
         }
 
+        public bool ApEnabled => chkArchipealgo.Checked;
+
+        public OfflineSettings GetOfflineSettings() => new OfflineSettings(chkBugs.Checked, chkVitality.Checked, chkHardMode.Checked);
+
         public void SetSettings(XmlNode settings)
         {
             var element = (XmlElement)settings;
@@ -154,9 +159,14 @@ namespace LiveSplit.UI.Components
             logEnabled = SettingsHelper.ParseBool(element["logEnabled"], false);
             showLogWarning = SettingsHelper.ParseBool(element["showLogWarning"], true);
             textUrl.Text = SettingsHelper.ParseString(element["url"], "");
-            numberPort.Value = SettingsHelper.ParseInt(element["port"], 0);
+            numberPort.Value = SettingsHelper.ParseInt(element["port"], 38281);
             textSlot.Text = SettingsHelper.ParseString(element["slot"], "");
             textPassword.Text = SettingsHelper.ParseString(element["password"], "");
+            chkBugs.Checked = SettingsHelper.ParseBool(element["bugs"], true);
+            chkVitality.Checked = SettingsHelper.ParseBool(element["vitality"], true);
+            chkHardMode.Checked = SettingsHelper.ParseBool(element["hardMode"], false);
+            chkArchipealgo.Checked = SettingsHelper.ParseBool(element["useArchipelago"], true);
+            UpdateModeGroupBoxes();
         }
 
         public XmlNode GetSettings(XmlDocument document)
@@ -173,10 +183,14 @@ namespace LiveSplit.UI.Components
             SettingsHelper.CreateSetting(document, parent, "BackgroundGradient", BackgroundGradient);
             SettingsHelper.CreateSetting(document, parent, "logEnabled", logEnabled);
             SettingsHelper.CreateSetting(document, parent, "showLogWarning", showLogWarning);
+            SettingsHelper.CreateSetting(document, parent, "useArchipelago", chkArchipealgo.Checked);
             SettingsHelper.CreateSetting(document, parent, "url", textUrl.Text);
             SettingsHelper.CreateSetting(document, parent, "port", numberPort.Value);
             SettingsHelper.CreateSetting(document, parent, "slot", textSlot.Text);
             SettingsHelper.CreateSetting(document, parent, "password", textPassword.Text);
+            SettingsHelper.CreateSetting(document, parent, "bugs", chkBugs.Checked);
+            SettingsHelper.CreateSetting(document, parent, "vitality", chkVitality.Checked);
+            SettingsHelper.CreateSetting(document, parent, "hardMode", chkHardMode.Checked);
             return parent;
         }
 
@@ -204,6 +218,13 @@ namespace LiveSplit.UI.Components
                         "This file will contain important events that occur during a run but are only useful for debugging purposes.");
                 showLogWarning = false;
             }
+        }
+
+        private void chkArchipealgo_CheckedChanged(object sender, EventArgs e) => UpdateModeGroupBoxes();
+        private void UpdateModeGroupBoxes()
+        {
+            groupBoxArchipelago.Enabled = chkArchipealgo.Checked;
+            groupBoxOffline.Enabled = !chkArchipealgo.Checked;
         }
     }
 }

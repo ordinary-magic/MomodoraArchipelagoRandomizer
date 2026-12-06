@@ -3,39 +3,32 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-
+using Momo4Randomizer;
 
 namespace Momo4Standalone
 {
-
     /// <summary>
-    /// Standlone momodora 4 archipelago launcher.
+    /// Tab to configure an archipelago session.
     /// </summary>
-    public class ConnectionSetup : Form
+    public class ApConnectionSetup : SetupTab
     {
         private const string CACHE_FILE_PATH = "momo4ap.cache";
         private TextBox server;
         private TextBox port;
         private TextBox slot;
         private TextBox password;
-        private readonly Action<string, int, string, string> Callback;
-        private readonly Action<string, Color> SendMessage;
 
-        public ConnectionSetup(Action<string, int, string, string> callback, Action<string, Color> sendMessage)
+        public ApConnectionSetup(Action<Randomizer> callback, Action<string> sendMessage, Action<string> logMessage) : base(callback, sendMessage, logMessage)
         {
-            Text = "Archipealgo Configuration"; // the title
-            ClientSize = new Size(350, 144);
-            StartPosition = FormStartPosition.CenterParent;
-            Callback = callback;
-            SendMessage = sendMessage;
-            //FormClosed += (sender, e) => SaveConnectionInfo(server.Text, port.Text, slot.Text, password.Text);
+            Text = "Archipealgo"; // the title
 
             var grid = new TableLayoutPanel()
             {
                 Dock = DockStyle.Fill,
                 AutoSize = true,
-                //CellBorderStyle = TableLayoutPanelCellBorderStyle.OutsetDouble,
+                //CellBorderStyle = TableLayoutPanelCellBorderStyle.OutsetDouble, // DEBUG: show the grid
                 RowCount = 5,
                 ColumnCount = 2,
                 Padding = new Padding(8),
@@ -55,46 +48,15 @@ namespace Momo4Standalone
             slot = MakeTextbox();
             grid.Controls.Add(slot);
 
-            grid.Controls.Add(MakeLabel("Password:"));
+            grid.Controls.Add(MakeLabel("Password:")); // Server password, not something we need to actually secure
             password = MakeTextbox(censored: true);
             grid.Controls.Add(password);
 
-            grid.Controls.Add(MakeConnectButton(), 1, 4);
+            grid.Controls.Add(MakeDoneButton("Connect"), 1, 4);
 
             Controls.Add(grid);
 
             TryToLoadCacheValues();
-        }
-
-        private Label MakeLabel(string text)
-        {
-            return new Label()
-            {
-                Text = text,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Anchor = AnchorStyles.Left,
-            };
-        }
-
-        private TextBox MakeTextbox(string text = "", bool censored = false)
-        {
-            return new TextBox()
-            {
-                Text = text,
-                Dock = DockStyle.Fill,
-                UseSystemPasswordChar = censored,
-            };
-        }
-
-        private Button MakeConnectButton()
-        {
-            var button = new Button()
-            {
-                Text = "Connect",
-                Anchor = AnchorStyles.Right | AnchorStyles.Top,
-            };
-            button.Click += (sender, e) => DoConnectButtonClick();
-            return button;
         }
 
         /// <summary>
@@ -155,16 +117,22 @@ namespace Momo4Standalone
             password.Text = val4;
         }
 
-        private void DoConnectButtonClick()
+        protected async override Task<Randomizer> SetupRandomizer(GameMonitor game)
         {
+            Randomizer result = null;
+
             if (!ushort.TryParse(port.Text, out ushort portNum))
-            {
-                SendMessage($"Error: '{port.Text}' is not a valid port number", Color.DarkRed);
-                return;
-            }
-            Callback(server.Text, portNum, slot.Text, password.Text);
-            SaveConnectionInfo(server.Text, port.Text, slot.Text, password.Text);
-            Close();
+                SendMessage($"Error: '{port.Text}' is not a valid port number");
+
+            else
+                result = await Randomizer.CreateRandomizer(
+                    game, server.Text, portNum, slot.Text, password.Text, SendMessage, LogMessage);
+
+            // If we successfully connected, cache the connection for next time.
+            if (result != null)
+                SaveConnectionInfo(server.Text, port.Text, slot.Text, password.Text);
+
+            return result;
         }
     }
 }
