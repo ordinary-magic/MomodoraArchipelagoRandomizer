@@ -577,12 +577,12 @@ namespace Momo4Randomizer
 
         public void CreateChargeItemWatchers()
         {
-            taintedMissiveWatcher = InitializeMemoryWatcher<double>(taintedMissiveMaxValuePointer);
-            bellflowerWatcher = InitializeMemoryWatcher<double>(bellflowerMaxValuePointer);
-            passifloraWatcher = InitializeMemoryWatcher<double>(passifloraMaxValuePointer);
-            ivoryBugWatcher = InitializeMemoryWatcher<double>(ivoryBugCountPointer);
-            crestFragmentWatcher = InitializeMemoryWatcher<double>(crestFragmentCountPointer);
-            vitalityFragmentWatcher = InitializeMemoryWatcher<double>(vitalityFragmentCountPointer);
+            taintedMissiveWatcher = InitializeMemoryWatcher<double>(taintedMissiveMaxValuePointer, millesecondInterval: 10);
+            bellflowerWatcher = InitializeMemoryWatcher<double>(bellflowerMaxValuePointer, millesecondInterval: 10);
+            passifloraWatcher = InitializeMemoryWatcher<double>(passifloraMaxValuePointer, millesecondInterval: 10);
+            ivoryBugWatcher = InitializeMemoryWatcher<double>(ivoryBugCountPointer, millesecondInterval: 10);
+            crestFragmentWatcher = InitializeMemoryWatcher<double>(crestFragmentCountPointer, millesecondInterval: 10);
+            vitalityFragmentWatcher = InitializeMemoryWatcher<double>(vitalityFragmentCountPointer, millesecondInterval: 10);
 
             // Add them all to the list
             chargeItems.AddRange(new List<MemoryWatcher<double>> {
