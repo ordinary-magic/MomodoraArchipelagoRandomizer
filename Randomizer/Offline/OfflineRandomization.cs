@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Momo4Randomizer.Offline
@@ -41,20 +42,18 @@ namespace Momo4Randomizer.Offline
         /// <returns>An awaitable task indicating this thread's completion.</returns>
         public override Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> _giveItem, Action<string> _killPlayer)
         {
-            int seed = new Random().Next();
-            if (!TryGeneratePlacements(seed, out Dictionary<int, int> placements))
+            if (!TryGeneratePlacements(Hash(Settings.Seed), out Dictionary<int, int> placements))
             {
-                string message = $"Could not generate an offline layout for seed {seed}.";
+                string message = $"Could not generate an offline layout for seed {Settings.Seed}.";
                 ShowMessage(message);
                 return Task.FromException(new InvalidOperationException(message));
             }
 
-            ShowMessage($"Offline seed: {seed}");
+            ShowMessage($"Using seed: \"{Settings.Seed}\"");
             foreach (var placement in placements.OrderBy(placement => placement.Key))
             {
                 Items item = (Items)placement.Value;
-                string itemName = Regex.Replace(item.ToString(), @"(?<=[a-z])(?=[A-Z])", " ");
-                SetupLocation(placement.Key, placement.Value, itemName);
+                SetupLocation(placement.Key, placement.Value, item.GetDisplayName());
             }
 
             return Task.CompletedTask;
@@ -159,6 +158,15 @@ namespace Momo4Randomizer.Offline
             } while (reachedRewards.Count > previousCount);
 
             return shuffledLocations.All(reachedRewards.Contains);
+        }
+
+        /// <summary>
+        /// Compute the integer hash of a given string seed.
+        /// </summary>
+        private static int Hash(string seed)
+        {
+             using (var md5 = MD5.Create())
+               return BitConverter.ToInt32(md5.ComputeHash(Encoding.UTF8.GetBytes(seed)), 0);
         }
 
         /// <summary>

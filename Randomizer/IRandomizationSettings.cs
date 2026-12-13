@@ -21,6 +21,11 @@ namespace Momo4Randomizer
         bool VitalityEnabled { get; }
 
         /// <summary>
+        /// The randomizer's seed.
+        /// </summary>
+        string Seed { get; }
+
+        /// <summary>
         /// Should we send a deathlink? (sync this death to other players).
         /// Probably only useful for archipelago.
         /// </summary>

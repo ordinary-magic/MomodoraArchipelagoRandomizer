@@ -16,7 +16,7 @@ namespace Momo4Standalone
         private Button connectButton;
         private RichTextBox messageLog;
         private Randomizer randomizer = null;
-        private Timer updateTimer;
+        private readonly Timer updateTimer;
 
         // Lazy load the log file so it crashes after the cosntructor finishes if there's an issue
         private ILogger<StandaloneClient> _logFile;

@@ -126,7 +126,7 @@ namespace LiveSplit.UI.Components
 
         public bool ApEnabled => chkArchipealgo.Checked;
 
-        public OfflineSettings GetOfflineSettings() => new OfflineSettings(chkBugs.Checked, chkVitality.Checked, chkHardMode.Checked);
+        public OfflineSettings GetOfflineSettings() => new OfflineSettings(chkBugs.Checked, chkVitality.Checked, chkHardMode.Checked, "");
 
         public void SetSettings(XmlNode settings)
         {

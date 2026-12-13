@@ -6,26 +6,22 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(RandomizerDll)"/>
-    <Reference Include="$(LivesplitPath)\CustomFontDialog.dll"/>
-    <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll"/>
-    <Reference Include="$(LivesplitPath)\Components\LiveSplit.Text.dll" />
-    <Reference Include="$(LivesplitPath)\UpdateManager.dll"/>
+    <!--Mark these as public so they dont get copied to the output.-->
+    <Reference Include="$(LivesplitPath)\CustomFontDialog.dll" Private="false"/>
+    <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll" Private="false" />
+    <Reference Include="$(LivesplitPath)\Components\LiveSplit.Text.dll" Private="false" />
+    <Reference Include="$(LivesplitPath)\UpdateManager.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="update.MomodoraArchipelagoRandomizer.xml" />
   </ItemGroup>
-  <!--Copy the built dll, and all non-livesplit dependencies to the build folder -->
-  <Target Name="CopyToBuildFolder" AfterTargets="Build">
-      <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BuildPath)\Livesplit" />
-      <Copy SourceFiles="$(TargetDir)Momo4Randomizer.dll" DestinationFolder="$(BuildPath)\Livesplit" />
-      <Copy SourceFiles="$(TargetDir)Archipelago.MultiClient.Net.dll" DestinationFolder="$(BuildPath)\Livesplit" />
-      <Copy SourceFiles="$(TargetDir)Newtonsoft.Json.dll" DestinationFolder="$(BuildPath)\Livesplit" />
-  </Target>
   <!--Copy the contents of the build folder to the livesplit folder-->
-  <Target Name="CopyToLivesplit" AfterTargets="CopyToBuildFolder">
-      <ItemGroup>
-        <Dlls Include="$(BuildPath)\Livesplit\*.dll" />
-      </ItemGroup>
-      <Copy SourceFiles="@(Dlls)" DestinationFolder="$(LivesplitPath)\Components" />
+  <Target Name="CopyToLivesplit" AfterTargets="Build">
+    <ItemGroup>
+      <FilesToCopy Include="$(TargetDir)*.dll;$(TargetDir)*.pdb;$(TargetDir)*.exe" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FilesToCopy)" 
+          DestinationFolder="$(LivesplitPath)\Components" 
+          SkipUnchangedFiles="true" />
   </Target>
 </Project>
