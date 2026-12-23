@@ -3,6 +3,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Momo4Injection.Data;
+using Momo4Injection.Data.Metadata;
 using Momo4Injection.Data.Enums;
 using Momo4Injection.Core.Hooks;
 using Momo4Injection.Core.Utils;
@@ -78,6 +79,17 @@ namespace Momo4Injection.Core {
             string key;
 
             Server.LogMessage("Starting Hooks");
+            
+            foreach(var scriptData in ScriptsMetadata.ScriptData) {
+                key = scriptData.Key;
+                if (!Hooks.ContainsKey(key)) {
+                    Hooks.Add(key, new ScriptTracer(Server, scriptData.Key, scriptData.Value));
+                    if (!Hooks[key].Start()) {
+                        Server.LogMessage($"Unable to create hook for {key.Replace("gml_Script_", "")}");
+                        Hooks.Remove(key);
+                    }
+                }
+            }
 
             //key = "EventLoop";
             //if (!Hooks.ContainsKey(key)) {
@@ -88,23 +100,23 @@ namespace Momo4Injection.Core {
             //    }
             //}
 
-            key = "InventoryGive";
-            if (!Hooks.ContainsKey(key)) {
-                Hooks.Add(key, new InventoryGive(Server));
-                if (!Hooks[key].Start()) {
-                    Server.LogMessage($"Unable to create hook for {key}");
-                    Hooks.Remove(key);
-                }
-            }
+            //key = "InventoryGive";
+            //if (!Hooks.ContainsKey(key)) {
+            //    Hooks.Add(key, new InventoryGive(Server));
+            //    if (!Hooks[key].Start()) {
+            //        Server.LogMessage($"Unable to create hook for {key}");
+            //        Hooks.Remove(key);
+            //    }
+            //}
 
-            key = "ShopCreate";
-            if (!Hooks.ContainsKey(key)) {
-                Hooks.Add(key, new ShopCreate(Server));
-                if (!Hooks[key].Start()) {
-                    Server.LogMessage($"Unable to create hook for {key}");
-                    Hooks.Remove(key);
-                }
-            }
+            //key = "ShopCreate";
+            //if (!Hooks.ContainsKey(key)) {
+            //    Hooks.Add(key, new ShopCreate(Server));
+            //    if (!Hooks[key].Start()) {
+            //        Server.LogMessage($"Unable to create hook for {key}");
+            //        Hooks.Remove(key);
+            //    }
+            //}
         }
 
         private void Dispose() {

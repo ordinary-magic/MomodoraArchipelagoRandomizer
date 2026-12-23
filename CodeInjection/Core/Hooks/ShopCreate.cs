@@ -10,7 +10,7 @@ namespace Momo4Injection.Core.Hooks {
         private readonly Momo4Ipc Server;
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        unsafe delegate bool HookCallback(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5);
+        unsafe delegate IntPtr HookCallback(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5);
         private HookCallback Callback;
         private LocalHook hook;
 
@@ -37,15 +37,16 @@ namespace Momo4Injection.Core.Hooks {
                 hook = LocalHook.Create(FunctionPointer, new HookCallback(OnShopCreate), null);
                 hook.ThreadACL.SetExclusiveACL(new int[0]);
 
-                Server.LogMessage("shopCreate hook created successfully");
+                Server.LogMessage("ShopCreate: Hook created successfully");
             }
 
             return true;
         }
 
-        private unsafe bool OnShopCreate(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5) {
-            Server.LogMessage("ShopCreate called and intercepted!!");
+        private unsafe IntPtr OnShopCreate(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5) {
+            Server.LogMessage("ShopCreate: Called and intercepted!!");
 
+            Server.LogMessage("ShopCreate: Returning to Callback");
             return Callback(pvArg1, pvArg2, pvArg3, pvArg4, pvArg5);
         }
 

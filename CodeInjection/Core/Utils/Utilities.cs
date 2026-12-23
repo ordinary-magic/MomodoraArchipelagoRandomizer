@@ -88,24 +88,24 @@ namespace Momo4Injection.Core.Utils {
         }
 
         /// <summary>
-        ///     Gets all the GameMaker Variables as GMLValues present int the argv array.
+        ///     Gets all the GameMaker Variables as GMLValues present in the argv array.
         /// </summary>
         /// <param name="argc">How many arguments were sent.</param>
         /// <param name="argv">Pointer to the array that holds the values.</param>
         /// <returns>Array of Game Maker Variables.</returns>
-        public static unsafe GMLValue[] GetArguments(int argc, IntPtr argv) {
-            GMLValue[] GMLValues;
+        public static unsafe GMLValue*[] GetArguments(int argc, IntPtr argv) {
+            GMLValue*[] GMLValues;
 
             if (argc <= 0 || argv == IntPtr.Zero) {
-                return new GMLValue[0];
+                return new GMLValue*[0];
             }
 
-            GMLValues = new GMLValue[argc];
+            GMLValues = new GMLValue*[argc];
 
             for (int i = 0; i < argc; i++) {
                 IntPtr SlotAddress = IntPtr.Add(argv, i * IntPtr.Size);
                 IntPtr ValueAddress = Marshal.ReadIntPtr(SlotAddress);
-                GMLValues[i] = Marshal.PtrToStructure<GMLValue>(ValueAddress);
+                GMLValues[i] = (GMLValue*)ValueAddress.ToPointer();
             }
 
             return GMLValues;

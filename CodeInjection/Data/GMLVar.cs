@@ -46,6 +46,36 @@ namespace Momo4Injection.Data {
                     return null;
             }
         }
+
+        public void SetReal(double value) {
+            Type = (int)GMLType.REAL;
+            ValueReal = value;
+        }
+
+        public void SetInt32(int value) {
+            Type = (int)GMLType.INT32;
+            ValueInt32 = value;
+        }
+
+        public void SetInt64(long value) {
+            Type = (int)GMLType.INT64;
+            ValueInt64 = value;
+        }
+
+        public void SetBool(bool value) {
+            Type = (int)GMLType.BOOL;
+            ValueReal = value ? 1 : 0;
+        }
+
+        //public void SetString(IntPtr value) {
+        //    Type = (int)GMLType.STRING;
+        //    ValueString = value;
+        //}
+
+        public void SetUndefined() {
+            Type = (int)GMLType.UNDEFINED;
+            ValuePointer = IntPtr.Zero;
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
