@@ -82,7 +82,7 @@ namespace Momo4Standalone
                 Text = text,
                 Checked = autoCheck,
                 Appearance = Appearance.Normal,
-                Dock = DockStyle.Fill,
+                //Dock = DockStyle.Fill,
                 Anchor = AnchorStyles.Left | AnchorStyles.Right,
             };
         }

@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Momo4Randomizer.Offline
@@ -8,6 +12,13 @@ namespace Momo4Randomizer.Offline
     /// </summary>
     public class OfflineRandomization: RandomizationProvider
     {
+        private static readonly Items[] PriorityItems =
+        {
+            Items.FragmentBowPow, Items.FragmentBowQuick, Items.FragmentDash, Items.FragmentWarp,
+            Items.FreshSpringLeaf, Items.CatSphere, Items.GardenKey, Items.MonasteryKey, Items.CinderKey,
+            Items.BackmanPatch, Items.IvoryBug, Items.VitalityFragment
+        };
+
         /// <summary>
         /// The randomizer settings
         /// </summary>
@@ -31,11 +42,131 @@ namespace Momo4Randomizer.Offline
         /// <returns>An awaitable task indicating this thread's completion.</returns>
         public override Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> _giveItem, Action<string> _killPlayer)
         {
-            // for (original, replacement) in GetRandomization()
-            //    SetupLocation(original.location, replacement, replacement.name);
+            if (!TryGeneratePlacements(Hash(Settings.Seed), out Dictionary<int, int> placements))
+            {
+                string message = $"Could not generate an offline layout for seed {Settings.Seed}.";
+                ShowMessage(message);
+                return Task.FromException(new InvalidOperationException(message));
+            }
 
-            ShowMessage("Offline Randomizer not Implemented!");
+            ShowMessage($"Using seed: \"{Settings.Seed}\"");
+            foreach (var placement in placements.OrderBy(placement => placement.Key))
+            {
+                Items item = (Items)placement.Value;
+                SetupLocation(placement.Key, placement.Value, item.GetDisplayName());
+            }
+
             return Task.CompletedTask;
+        }
+
+        private bool TryGeneratePlacements(int seed, out Dictionary<int, int> placements)
+        {
+            Random random = new Random(seed);
+            int[] allLocations = GameInfo.sourceIdMapping.Keys
+                .Where(location => location != OfflineLocationMetadata.PocketIncensoryShopLocation)
+                .OrderBy(location => location)
+                .ToArray();
+
+            int[] shuffledLocations = allLocations
+                .Where(ShouldRandomize)
+                .OrderBy(location => random.Next())
+                .ToArray();
+
+            // Fixed rewards still count toward progression once their vanilla locations are reachable.
+            var shuffledSet = new HashSet<int>(shuffledLocations);
+            Dictionary<int, int> sourcesByReward = allLocations
+                .Where(location => !shuffledSet.Contains(location))
+                .ToDictionary(location => location);
+
+            int[] rewards = PriorityItems
+                .SelectMany(item => shuffledLocations.Where(location => GameInfo.sourceIdMapping[location] == (int)item))
+                .Concat(shuffledLocations.Where(location => !PriorityItems.Contains((Items)GameInfo.sourceIdMapping[location])))
+                .ToArray();
+
+            if (!AssignSources(allLocations, shuffledLocations, rewards, 0, sourcesByReward, new HashSet<int>()))
+            {
+                placements = null;
+                return false;
+            }
+
+            placements = shuffledLocations.ToDictionary(reward => sourcesByReward[reward], reward => GameInfo.sourceIdMapping[reward]);
+            return true;
+        }
+
+        private bool ShouldRandomize(int location)
+        {
+            Items item = (Items)GameInfo.sourceIdMapping[location];
+            return item != Items.DirtyShroom
+                && (Settings.BugsEnabled || item != Items.IvoryBug)
+                && (Settings.VitalityEnabled || item != Items.VitalityFragment)
+                && (Settings.HardMode || !OfflineLocationMetadata.IsBossLocation(location));
+        }
+
+        private bool AssignSources(int[] allLocations, int[] shuffledLocations, int[] rewards, int index,
+            Dictionary<int, int> sourcesByReward, HashSet<int> usedSources)
+        {
+            if (index == rewards.Length)
+                return true;
+
+            int reward = rewards[index];
+            foreach (int source in shuffledLocations)
+            {
+                if (!usedSources.Add(source))
+                    continue;
+
+                sourcesByReward.Add(reward, source);
+                if (ArePlacementsReachable(allLocations, shuffledLocations, sourcesByReward) &&
+                    AssignSources(allLocations, shuffledLocations, rewards, index + 1, sourcesByReward, usedSources))
+                    return true;
+
+                sourcesByReward.Remove(reward);
+                usedSources.Remove(source);
+            }
+
+            return false;
+        }
+
+        private bool ArePlacementsReachable(int[] allLocations, int[] shuffledLocations, Dictionary<int, int> sourcesByReward)
+        {
+            var reachedRewards = new HashSet<int>();
+            var reachedItems = new HashSet<Items>();
+            int ivoryBugs = 0;
+            int crestFragments = 0;
+            int previousCount;
+
+            // Unplaced rewards are optimistically reachable. With every reward placed, this is a full check.
+            do
+            {
+                previousCount = reachedRewards.Count;
+                foreach (int reward in allLocations)
+                {
+                    if (reachedRewards.Contains(reward))
+                        continue;
+
+                    if (sourcesByReward.TryGetValue(reward, out int source)
+                        && !OfflineLocationMetadata.CanReach(source, reachedItems, ivoryBugs, crestFragments, Settings.HardMode))
+                        continue;
+
+                    reachedRewards.Add(reward);
+                    Items item = (Items)GameInfo.sourceIdMapping[reward];
+                    reachedItems.Add(item);
+                    if (item == Items.IvoryBug)
+                        ivoryBugs++;
+                    else if (OfflineLocationMetadata.IsCrestFragment(item))
+                        crestFragments++;
+                }
+            } while (reachedRewards.Count > previousCount);
+
+            return shuffledLocations.All(reachedRewards.Contains);
+        }
+
+        /// <summary>
+        /// Compute the integer hash of a given string seed.
+        /// </summary>
+        private static int Hash(string seed)
+        {
+             using (var md5 = MD5.Create())
+               return BitConverter.ToInt32(md5.ComputeHash(Encoding.UTF8.GetBytes(seed)), 0);
         }
 
         /// <summary>

@@ -55,6 +55,7 @@ namespace Momo4Randomizer.Archipelago
         public bool BugsEnabled { get; private set; } = false;
         public bool VitalityEnabled { get; private set; } = false;
         public bool HardMode { get; private set; } = false;
+        public string Seed => apSession?.RoomState.Seed ?? "";
 
         /// <summary>
         /// Constructor for an AP client. (wish i could use primary constructors...)
