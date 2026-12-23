@@ -6,6 +6,9 @@ using System.Text;
 using LiveSplit.ComponentUtil;
 using System.Threading.Tasks;
 using Momo4Injection;
+using Momo4Injection.Core.Utils;
+using Momo4Injection.Data;
+using Momo4Injection.Data.Enums;
 using Momo4Randomizer.Archipelago;
 
 namespace Momo4Randomizer
@@ -129,6 +132,13 @@ namespace Momo4Randomizer
 
             // Connect to the game process
             InjectionHarness.CreateInjection(gameProc.gameProc, placements, ShowMessage);
+            Momo4InjectionLogger.Write("Randomizer", "Testing server ping");
+            InjectionHarness.ipcClient.Ping();
+
+            Momo4InjectionLogger.Write("Randomizer", "Attempting to start hooks");
+            InjectionHarness.ipcClient.SendCommand(new MomoCommand {
+                Action = MomoAction.StartInjection
+            });
 
             // Check if we started the game in a shop room
             if (GameInfo.shopLocations.Contains(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
@@ -1037,6 +1047,10 @@ namespace Momo4Randomizer
             if (gameProc.InGame && gameProc.VerifyProcessRunning())
                 ResetShops();
 
+            Momo4InjectionLogger.Write("Randomizer", "Attempting to end injection");
+            InjectionHarness.ipcClient.SendCommand(new MomoCommand {
+                Action = MomoAction.StopInjection
+            });
             // Dont need to teardown watchers, since they just stop being updated instead.
         }
 

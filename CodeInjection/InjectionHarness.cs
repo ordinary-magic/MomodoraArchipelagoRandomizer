@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.Remoting;
 using System.Runtime.Remoting.Channels.Ipc;
 using EasyHook;
+using Momo4Injection.Core;
 
 namespace Momo4Injection
 {
@@ -27,18 +28,12 @@ namespace Momo4Injection
         {
             try
             {
-                // Server does not have a reference to the dll, so we need to give it one
-                AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
-                {
-                    if (args.Name.Contains("Momo4Injection"))
-                        return typeof(Momo4Ipc).Assembly;
-                    return null;
-                };
-                
+                ipcClient = new Momo4Ipc();
+
                 // Create the IPC server, and register this class as the singleton which manages it.
                 Momo4Ipc.NewLog += LogMessage;
                 string channelName = null;
-                ipcChannel = RemoteHooking.IpcCreateServer<Momo4Ipc>(ref channelName, WellKnownObjectMode.Singleton);
+                ipcChannel = RemoteHooking.IpcCreateServer<Momo4Ipc>(ref channelName, WellKnownObjectMode.Singleton, ipcClient);
                 
                 // Setup the dependency paths
                 Config.DependencyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
