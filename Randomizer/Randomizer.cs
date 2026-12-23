@@ -117,8 +117,8 @@ namespace Momo4Randomizer
             progress.LoadRandomizerState(random, LogMessage);
 
             // Setup the randomization
+            var placements = await random.RandomizeItems();
             await random.InitializeRandomizer(
-                CreateLocationMemoryWatcher,
                 ManuallyGrantItem,
                 KillPlayer
             );
@@ -126,7 +126,9 @@ namespace Momo4Randomizer
             // Setup the Randomizer state
             BanShopItems();
             SetupSepcialMemoryWatchers();
-            InjectionHarness.CreateInjection(gameProc.gameProc);
+
+            // Connect to the game process
+            InjectionHarness.CreateInjection(gameProc.gameProc, placements, ShowMessage);
 
             // Check if we started the game in a shop room
             if (GameInfo.shopLocations.Contains(gameProc.ReadValue<int>(gameProc.levelIDPointer)))
@@ -201,6 +203,7 @@ namespace Momo4Randomizer
         /// <param name="locationID">the id of the location to setup the watcher at</param>
         /// <param name="newItemID">the ID of the item to give at the location</param>
         /// <param name="itemName">the name of the item to show to the user</param>
+        [Obsolete("Mappings are now done via the code injeciton. This will be removed soon.")]
         private void CreateLocationMemoryWatcher(int locationID, int newItemID, string itemName)
         {
             if (8 <= locationID && locationID <= 19)// If item is a shop item

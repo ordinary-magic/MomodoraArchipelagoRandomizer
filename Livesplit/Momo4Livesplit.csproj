@@ -5,7 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(RandomizerDll)"/>
+    <ProjectReference Include="..\Randomizer\Momo4Randomizer.csproj"/>
+    <!--<Reference Include="$(RandomizerDll)"/>-->
     <!--Mark these as public so they dont get copied to the output.-->
     <Reference Include="$(LivesplitPath)\CustomFontDialog.dll" Private="false"/>
     <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll" Private="false" />

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -13,9 +14,16 @@ namespace Momo4Injection
     /// </summary>
     public class InjectionHarness
     {
-        public static IpcServerChannel ipcServer;
+        // Must be static to use with wellknownobject.singleton
+        public static IpcServerChannel ipcChannel;
+        public static Momo4Ipc ipcClient;
 
-        public static void CreateInjection(Process gameProc)
+        /// <summary>
+        /// Create the injection into the game process.
+        /// </summary>
+        /// <param name="gameProc">The game's process.</param>
+        /// <param name="placements">Our customized item placements.</param>
+        public static void CreateInjection(Process gameProc, Dictionary<int, (int, string)> placements, Action<string> LogMessage)
         {
             try
             {
@@ -26,28 +34,25 @@ namespace Momo4Injection
                         return typeof(Momo4Ipc).Assembly;
                     return null;
                 };
-
+                
                 // Create the IPC server, and register this class as the singleton which manages it.
+                Momo4Ipc.NewLog += LogMessage;
                 string channelName = null;
-                ipcServer = RemoteHooking.IpcCreateServer<Momo4Ipc>(ref channelName, WellKnownObjectMode.Singleton);
-
+                ipcChannel = RemoteHooking.IpcCreateServer<Momo4Ipc>(ref channelName, WellKnownObjectMode.Singleton);
+                
                 // Setup the dependency paths
                 Config.DependencyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
                 Config.HelperLibraryLocation = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
 
                 // Get the full path to the assembly we want to inject into the target process
                 string injection = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Momo4Injection.dll");
-
+                
                 // Inject it
-                RemoteHooking.Inject(gameProc.Id, injection, injection, channelName);
+                RemoteHooking.Inject(gameProc.Id, injection, injection, channelName, placements);
             }            
             catch (Exception e)
             {
-                // Debug logging
-                var output = new StreamWriter("Momo4IPCFailure.log", true);
-                output.WriteLine(e.Message);
-                output.WriteLine(e.StackTrace);
-                output.Close();
+                LogMessage(e.StackTrace);
             }
         }
     }

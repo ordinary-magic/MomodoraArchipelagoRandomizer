@@ -6,6 +6,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\CodeInjection\Momo4Injection.csproj"/>
     <!--Todo: abstract out the game monitor and remove the livesplit dependency. -->
     <PackageReference Include="EasyHook" Version="2.7.7097" />
     <Reference Include="$(LivesplitPath)\LiveSplit.Core.dll">
@@ -14,7 +15,4 @@
     <PackageReference Include="Archipelago.MultiClient.Net" Version="6.6.0" />
   </ItemGroup>
     <!-- Include the ipc interface. -->
-  <ItemGroup>
-    <Reference Include="$(InjectionDll)"/>
-  </ItemGroup>
 </Project>

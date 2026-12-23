@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Momo4Randomizer
@@ -41,17 +42,23 @@ namespace Momo4Randomizer
         }
 
         /// <summary>
-        /// Abstract method to use to configure and setup the randomizer.
+        /// Abstract method to use to configure the randomizer.
         /// Expect to do long work in here, as it returns a Task so that it can be awaited.
         /// </summary>
-        /// <param name="SetupLocation">Delegate used to replace an item drop at a given location.</param>
         /// <param name="GiveItem">Delegate to give an item to the player.</param>
         /// <param name="KillPlayer">Delegate to kill a player.</param>
         /// <remarks>
         /// It is fine to ignore the giveitem/killplayer delegates if theyre not useful.
         /// </remarks>
         /// <returns>A Task object to await the result of this setup.</returns>
-        public abstract Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> GiveItem, Action<string> KillPlayer);
+        public abstract Task InitializeRandomizer(Action<int> GiveItem, Action<string> KillPlayer);
+
+        /// <summary>
+        /// Abstract method to generate the item placements for the randomizer.
+        /// Expect to do long work in here, as it returns a Task so that it can be awaited.
+        /// </summary>
+        /// <returns>A dictionary mapping source location -> randomized item for all randomized items.</returns>
+        public abstract Task<Dictionary<int, (int, string)>> RandomizeItems(); 
 
         /// <summary>
         /// Called when the randomization is being reset. 

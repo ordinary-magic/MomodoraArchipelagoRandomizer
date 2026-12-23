@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using EasyHook;
 using static EasyHook.RemoteHooking;
@@ -15,23 +17,32 @@ namespace Momo4Injection
         static extern bool VirtualProtect(IntPtr lpAddress, uint dwSize, uint flNewProtect, out uint lpflOldProtect);
 
         private readonly Momo4Ipc server; // Interface to the server running in the harness process
+        private Dictionary<int, (int, string)> ItemPlacements; // item placements in the world
         private EventLoopDelegate eventLoop; // Reference to the event loop method
 
-        public Momo4Injection(IContext context, string channelName)
+        /// <summary>
+        /// Create the injection. 
+        /// The arguments here must match the arguments in Run, and the pass through arguments in RemoteHooking.Inject
+        /// </summary>
+        public Momo4Injection(IContext context, string channelName, Dictionary<int, (int, string)> placements)
         {
             try
             {
+                ItemPlacements = placements;
                 server = IpcConnectClient<Momo4Ipc>(channelName);
                 server.Ping();
+                server.LogMessage($"Got {ItemPlacements.Keys.Count} Items");
             }
             catch (Exception e)
             {
-                Momo4Ipc.LogToDebugFile(e.Message);
-                Momo4Ipc.LogToDebugFile(e.StackTrace);
+                // If we failed to initializate the connection, then we need to report it in a custom log.
+                var output = new StreamWriter("Momo4IPCTestFile.log", true);
+                output.WriteLine(e);
+                output.Close();
             }
         }
         
-        public void Run(IContext context, string channelName)
+        public void Run(IContext context, string channelName, Dictionary<int, (int, string)> placements)
         {
             try
             {
@@ -43,8 +54,6 @@ namespace Momo4Injection
             }
             catch (Exception e)
             {
-                Momo4Ipc.LogToDebugFile(e.Message);
-                Momo4Ipc.LogToDebugFile(e.StackTrace);
                 server.LogMessage(e.Message);
             }
             server.LogMessage("Injection Complete!");

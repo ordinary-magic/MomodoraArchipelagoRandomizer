@@ -34,29 +34,34 @@ namespace Momo4Randomizer.Offline
         }
 
         /// <summary>
-        /// Randomize the game's item drops.
+        /// Override the abstract initialize method, but nothing need be done in it.
         /// </summary>
-        /// <param name="SetupLocation">Method used to change a location's item drop to something else.</param>
         /// <param name="_giveItem">(Unused) Method to give an item to the player at an arbitrary time.</param>
         /// <param name="_killPlayer">(Unused) Method to kill the player on command.</param>
         /// <returns>An awaitable task indicating this thread's completion.</returns>
-        public override Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> _giveItem, Action<string> _killPlayer)
+        public override Task InitializeRandomizer(Action<int> _giveItem, Action<string> _killPlayer) => Task.CompletedTask;
+        
+        /// <summary>
+        /// Fetch the item placements from the archipelago server.
+        /// </summary>
+        /// <returns>A dictionary mapping source location -> randomized item for all randomized items.</returns>
+        public override Task<Dictionary<int, (int, string)>> RandomizeItems()
         {
             if (!TryGeneratePlacements(Hash(Settings.Seed), out Dictionary<int, int> placements))
             {
                 string message = $"Could not generate an offline layout for seed {Settings.Seed}.";
                 ShowMessage(message);
-                return Task.FromException(new InvalidOperationException(message));
+                return Task.FromException<Dictionary<int, (int, string)>>(new InvalidOperationException(message));
             }
 
             ShowMessage($"Using seed: \"{Settings.Seed}\"");
+            var result = new Dictionary<int, (int, string)>();
             foreach (var placement in placements.OrderBy(placement => placement.Key))
             {
                 Items item = (Items)placement.Value;
-                SetupLocation(placement.Key, placement.Value, item.GetDisplayName());
+                result[placement.Key] = (placement.Value, item.GetDisplayName());
             }
-
-            return Task.CompletedTask;
+            return Task.FromResult(result);
         }
 
         private bool TryGeneratePlacements(int seed, out Dictionary<int, int> placements)

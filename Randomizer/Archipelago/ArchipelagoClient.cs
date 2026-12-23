@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Archipelago.MultiClient.Net.Packets;
 using System.Collections.Concurrent;
+using System.Data.Common;
 
 namespace Momo4Randomizer.Archipelago
 {
@@ -176,12 +177,10 @@ namespace Momo4Randomizer.Archipelago
         /// </summary>
         /// <param name="KillPlayer">Delegate to kill the player (with a cause of death string).</param>
         /// <param name="GiveItem">Delegate to give an item to the player.</param>
-        /// <param name="SetupLocation">Delegate to set a location's item.</param>
-        public override async Task InitializeRandomizer(SetupLocationDelegate SetupLocation, Action<int> GiveItem, Action<string> KillPlayer)
+        public override async Task InitializeRandomizer(Action<int> GiveItem, Action<string> KillPlayer)
         {
-            // Get the locations from the server and setup our replacements
+            // Show a log message
             ShowMessage("Initializing Randomizer...");
-            await SetupLocations(SetupLocation, apSession.Locations.ScoutLocationsAsync(false, apSession.Locations.AllLocations.ToArray()));
 
             // Initialize Items
             GetNewArchipelagoItems(savedItemCount, GiveItem);
@@ -190,6 +189,25 @@ namespace Momo4Randomizer.Archipelago
             // Setup Deathlink if enabled
             if (DeathLink != null && deathLinkSetting != Kill.Never)
                 DeathLink.OnDeathLinkReceived += dl => KillPlayer(dl.Cause);
+        }
+
+        /// <summary>
+        /// Fetch the item placements from the archipelago server.
+        /// </summary>
+        /// <returns>A dictionary mapping source location -> randomized item for all randomized items.</returns>
+        public async override Task<Dictionary<int, (int, string)>> RandomizeItems()
+        {
+            // Show a log message
+            ShowMessage("Placing items in world...");
+
+            // create the dictionary which we return
+            var placements = new Dictionary<int, (int, string)>();
+
+            // Get the locations from the server and setup our replacements
+            await SetupLocations((location, item, name) => placements[location] = (item, name),
+                apSession.Locations.ScoutLocationsAsync(false, apSession.Locations.AllLocations.ToArray()));
+
+            return placements;
         }
 
         /// <summary>
