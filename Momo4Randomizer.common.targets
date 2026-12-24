@@ -2,16 +2,12 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net481</TargetFramework>
-    <Platform>x64</Platform>
-    <PlatformTarget>x64</PlatformTarget>
+    <Platform>AnyCPU</Platform>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <PropertyGroup Label="UserMacros">
     <!--The relative path to the folder used for builds. -->
     <BuildPath>$(MSBuildThisFileDirectory)build\</BuildPath>
-    <!--Shortcut for the randomizer dll file-->
-    <RandomizerDir>..\Randomizer\bin\$(Platform)\$(Configuration)\$(TargetFramework)</RandomizerDir>
-    <RandomizerDll>$(RandomizerDir)\Momo4Randomizer.dll</RandomizerDll>
-    <InjectionDir>..\CodeInjection\bin\$(Platform)\$(Configuration)\$(TargetFramework)</InjectionDir>
-    <InjectionDll>$(InjectionDir)\Momo4Injection.dll</InjectionDll>
   </PropertyGroup>
 </Project>

@@ -5,7 +5,7 @@ namespace Momo4Injection.Data.Metadata {
         internal static readonly Dictionary<string, int> ScriptData = new Dictionary<string, int>() {
             // Inventory Scripts
             { "gml_Script_inventoryAdd",            0x8F50EC},
-            { "gml_Script_inventoryGive",           0x8F50F4},
+            //{ "gml_Script_inventoryGive",           0x8F50F4}, // Has a custom hook.
             { "gml_Script_inventoryTake",           0x8F50FC},
             { "gml_Script_inventoryRefill",         0x8F5104},
             { "gml_Script_inventoryRefillItem",     0x8F510C},

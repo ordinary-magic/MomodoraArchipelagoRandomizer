@@ -16,7 +16,7 @@ namespace Momo4Injection.Core {
         static extern bool VirtualProtect(IntPtr lpAddress, uint dwSize, uint flNewProtect, out uint lpflOldProtect);
         private readonly Momo4Ipc Server; // Interface to the server running in the harness process
         private Dictionary<int, (int, string)> ItemPlacements; // item placements in the world
-        private Dictionary<string, IHook> Hooks = new Dictionary<string, IHook>();
+        private readonly Dictionary<string, IHook> Hooks = new Dictionary<string, IHook>();
 
         public Momo4Injection(IContext context, string channelName, Dictionary<int, (int, string)> placements) {
             try {
@@ -100,23 +100,14 @@ namespace Momo4Injection.Core {
             //    }
             //}
 
-            //key = "InventoryGive";
-            //if (!Hooks.ContainsKey(key)) {
-            //    Hooks.Add(key, new InventoryGive(Server));
-            //    if (!Hooks[key].Start()) {
-            //        Server.LogMessage($"Unable to create hook for {key}");
-            //        Hooks.Remove(key);
-            //    }
-            //}
-
-            //key = "ShopCreate";
-            //if (!Hooks.ContainsKey(key)) {
-            //    Hooks.Add(key, new ShopCreate(Server));
-            //    if (!Hooks[key].Start()) {
-            //        Server.LogMessage($"Unable to create hook for {key}");
-            //        Hooks.Remove(key);
-            //    }
-            //}
+            key = "InventoryGive";
+            if (!Hooks.ContainsKey(key)) {
+                Hooks.Add(key, new InventoryGive(Server));
+                if (!Hooks[key].Start()) {
+                    Server.LogMessage($"Unable to create hook for {key}");
+                    Hooks.Remove(key);
+                }
+            }
         }
 
         private void Dispose() {

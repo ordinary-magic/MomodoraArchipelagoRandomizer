@@ -1,76 +1,33 @@
-﻿using EasyHook;
-using Momo4Injection.Core;
-using Momo4Injection.Core.Hooks;
-using Momo4Injection.Core.Utils;
-using Momo4Injection.Data;
-using System;
-using System.Linq;
-using System.Runtime.InteropServices;
+﻿using Momo4Injection.Data;
 
 namespace Momo4Injection.Core.Hooks {
-    internal class InventoryGive : IHook {
-        private readonly Momo4Ipc Server;
+    /// <summary>
+    /// Class to manage the inventoryGive script.
+    /// </summary>
+    internal class InventoryGive : ScriptHook
+    {
+        public InventoryGive(Momo4Ipc server) : base(server) {}
+        protected override int NameAddressRVA => 0x8F50F4;
+        public override string ShortName => "inventoryGive";
 
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        unsafe delegate IntPtr HookCallback(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5);
-        private HookCallback Callback;
-        private LocalHook hook;
-
-        private readonly int NameAddressRVA = 0x8F50F4;
-        private readonly string ScriptName = "gml_Script_inventoryGive";
-
-        internal InventoryGive(Momo4Ipc server) {
-            this.Server = server;
-        }
-
-        public bool Start() {
-            Server.LogMessage("Hooking to Inventory Give");
-
-            IntPtr FunctionPointer = Utilities.FindScriptPointer(NameAddressRVA, ScriptName);
-            if (FunctionPointer == IntPtr.Zero) {
-                Server.LogMessage($"Could not find {ScriptName} pointer in the game memory");
-                return false;
+        /// <summary>
+        /// Overload the BeforeScript method in order to adjust what items are passed to the original method.
+        /// </summary>
+        /// <param name="arguments">An array of pointers which make up the arguments to the script invocation.</param>
+        /// <returns>
+        /// A replacement return value for the method (or null if we want to call the original).
+        /// </returns>
+        protected unsafe override GMLValue* BeforeScriptCalled(GMLValue*[] arguments)
+        {
+            // Replace the input item
+            for (int i = 0; i<arguments.Length ; ++i)
+            {
+                Server.LogMessage($"InventoryGive: Replacing item [{i}] with Hazel Badge");
+                arguments[i]->SetReal(25);
             }
 
-            Server.LogMessage($"Found address of inventoryGive at {FunctionPointer}");
-            Callback = Marshal.GetDelegateForFunctionPointer<HookCallback>(FunctionPointer);
-
-            unsafe {
-                hook = LocalHook.Create(FunctionPointer, new HookCallback(OnInventoryGive), null);
-                hook.ThreadACL.SetExclusiveACL(new int[0]);
-
-                Server.LogMessage("InventoryGive: hook created successfully");
-            }
-
-            return true;
-        }
-
-        private unsafe IntPtr OnInventoryGive(void* pvArg1, void* pvArg2, void* pvArg3, void* pvArg4, void* pvArg5) {
-            Server.LogMessage("InventoryGive: Called and intercepted!!");
-
-            Server.LogMessage("InventoryGive: Decoding arguments");
-            GMLValue*[] GMLValues = Utilities.GetArguments((int)pvArg4, (IntPtr)pvArg5);
-
-            if (GMLValues == null) {
-                Server.LogMessage("InventoryGive: No data sent");
-            }
-
-            for (int i = 0; i < GMLValues.Length; i++) {
-                if (GMLValues[i] == null) {
-                    continue;
-                }
-                Server.LogMessage($"InventoryGive: Value [{i}] = {GMLValues[i]->ReadValue()}");
-                Server.LogMessage($"InventoryGive: Replacing item [{i}] with Hazle Badge");
-                GMLValues[i]->SetReal(25);
-            }
-
-            Server.LogMessage("InventoryGive: Returning to Callback");
-            return Callback(pvArg1, pvArg2, pvArg3, pvArg4, pvArg5);
-        }
-
-        public void Dispose() {
-            hook?.Dispose();
-            hook = null;
+            // Return null to signal the parent to call the original method.
+            return null;
         }
     }
 }
