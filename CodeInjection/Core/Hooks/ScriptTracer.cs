@@ -1,11 +1,13 @@
-﻿namespace Momo4Injection.Core.Hooks
+﻿using System.Collections.Generic;
+
+namespace Momo4Injection.Core.Hooks
 {
     /// <summary>
     /// Basic hook class which accepts a generic script name and address and provides logging and call tracing.
     /// </summary>
     internal class ScriptTracer : ScriptHook
     {
-        internal ScriptTracer(Momo4Ipc server, string scriptName, int nameAddressRVA) : base(server)
+        internal ScriptTracer(Momo4Ipc server, string scriptName, int nameAddressRVA) : base(server, new Dictionary<string, IHook>())
         {
             _shortName = scriptName.Replace("gml_Script_", "");
             _nameAddress = nameAddressRVA;

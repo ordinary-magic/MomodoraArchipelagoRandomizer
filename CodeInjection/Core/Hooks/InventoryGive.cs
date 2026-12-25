@@ -1,12 +1,21 @@
-﻿using Momo4Injection.Data;
+﻿using System;
+using System.Collections.Generic;
+using Momo4Injection.Data;
 
-namespace Momo4Injection.Core.Hooks {
+namespace Momo4Injection.Core.Hooks
+{
     /// <summary>
     /// Class to manage the inventoryGive script.
     /// </summary>
     internal class InventoryGive : ScriptHook
     {
-        public InventoryGive(Momo4Ipc server) : base(server) {}
+        private readonly Dictionary<int, (int, string)> ItemPlacements;
+
+        public InventoryGive(Momo4Ipc server, Dictionary<int, (int, string)> placements, Dictionary<string, IHook> hooks) : base(server, hooks)
+        {
+            ItemPlacements = placements;
+        }
+
         protected override int NameAddressRVA => 0x8F50F4;
         public override string ShortName => "inventoryGive";
 
@@ -29,5 +38,20 @@ namespace Momo4Injection.Core.Hooks {
             // Return null to signal the parent to call the original method.
             return null;
         }
+
+        /*
+        // Debug: add an extra call to give away an ivory bug
+        // Notes: this seems to actually add an additional stack of ivory bugs, rather than the bug itself.
+        protected override unsafe GMLValue* BeforeScriptCalled(void* pvArg1, void* pvArg2, void* pvArg3, GMLValue*[] arguments)
+        {
+            // Debug: give a free ivory bug with every call
+            Server.LogMessage("Giving away a bonus ivory bug");
+            GMLValue IvoryBug =  new GMLValue() { ValueReal = 34 };
+            GMLValue*[] args = new GMLValue*[] { &IvoryBug };
+            TryInvoke("InventoryGive", pvArg1, pvArg2, pvArg3, args);
+
+            return BeforeScriptCalled(arguments);
+        }
+        */
     }
 }

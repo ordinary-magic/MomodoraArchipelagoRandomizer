@@ -7,6 +7,7 @@ using System.Runtime.Remoting;
 using System.Runtime.Remoting.Channels.Ipc;
 using EasyHook;
 using Momo4Injection.Core;
+using Momo4Injection.Data;
 
 namespace Momo4Injection
 {
@@ -24,16 +25,17 @@ namespace Momo4Injection
         /// </summary>
         /// <param name="gameProc">The game's process.</param>
         /// <param name="placements">Our customized item placements.</param>
-        public static void CreateInjection(Process gameProc, Dictionary<int, (int, string)> placements, Action<string> LogMessage)
+        public static void CreateInjection(Process gameProc, Dictionary<int, (int, string)> placements, Action<MomoEvent> Notify, Action<string> SendMessage, Action<string> LogMessage)
         {
             try
             {
                 ipcClient = new Momo4Ipc();
+                Momo4Ipc.NewEvent += Notify;
+                Momo4Ipc.NewMessage += SendMessage;
 
                 // Create the IPC server, and register this class as the singleton which manages it.
-                Momo4Ipc.NewLog += LogMessage;
                 string channelName = null;
-                ipcChannel = RemoteHooking.IpcCreateServer<Momo4Ipc>(ref channelName, WellKnownObjectMode.Singleton, ipcClient);
+                ipcChannel = RemoteHooking.IpcCreateServer(ref channelName, WellKnownObjectMode.Singleton, ipcClient);
                 
                 // Setup the dependency paths
                 Config.DependencyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
@@ -50,5 +52,7 @@ namespace Momo4Injection
                 LogMessage(e.StackTrace);
             }
         }
+
+        public static List<string> FlushLogs() => ipcClient?.GetLogs();
     }
 }

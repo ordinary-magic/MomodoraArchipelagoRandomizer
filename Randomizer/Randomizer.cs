@@ -131,9 +131,7 @@ namespace Momo4Randomizer
             SetupSepcialMemoryWatchers();
 
             // Connect to the game process
-            InjectionHarness.CreateInjection(gameProc.gameProc, placements, ShowMessage);
-            Momo4InjectionLogger.Write("Randomizer", "Testing server ping");
-            InjectionHarness.ipcClient.Ping();
+            InjectionHarness.CreateInjection(gameProc.gameProc, placements, ProcessEvent, ShowMessage, LogMessage);
 
             Momo4InjectionLogger.Write("Randomizer", "Attempting to start hooks");
             InjectionHarness.ipcClient.SendCommand(new MomoCommand {
@@ -327,6 +325,13 @@ namespace Momo4Randomizer
                 gameProc.UpdateSpecialWatchers();
                 gameProc.UpdateRandomizerSourceWatchers();
             }
+
+            // Flush the injection logs
+            var logs = InjectionHarness.FlushLogs();
+            if (logs != null)
+                // TODO: try to figure out how to dump the entire list at once.
+                foreach(var log in logs)
+                    LogMessage(log);
         }
 
         /// <summary>
@@ -1122,6 +1127,15 @@ namespace Momo4Randomizer
                         gameProc.WriteValue<double>(gameProc.currentHealthPointer, 0);
                     }
                 });
+        }
+        
+        /// <summary>
+        /// Method to proceess a game event notification. 
+        /// </summary>
+        private void ProcessEvent(MomoEvent @event)
+        {
+            // TODO: do things here other than logging
+            ShowMessage($"GAME EVENT: {@event.Event}");
         }
     }
 

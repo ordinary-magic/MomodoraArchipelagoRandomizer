@@ -1,6 +1,13 @@
 ﻿namespace Momo4Injection.Data.Enums {
-    public enum MomoAction {
+    /// <summary>
+    /// A list of actions which the injection can perform at the server's request.
+    /// </summary>
+    public enum MomoAction
+    {
         StartInjection,
-        StopInjection
+        StopInjection,
+        GiveItem,
+        KillPlayer,
+        CreateMunny, // tbd
     }
 }

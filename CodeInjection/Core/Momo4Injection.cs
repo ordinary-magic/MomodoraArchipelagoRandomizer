@@ -32,15 +32,14 @@ namespace Momo4Injection.Core {
 
         public void Run(IContext context, string channelName, Dictionary<int, (int, string)> placements) {
             Server.LogMessage("DLL is Runing");
-            MomoCommand cmd;
             while (IsServerAlive()) {
                 try {
-                    cmd = Server.RetrieveCommand();
-
-                    if (cmd != null) {
-                        if (!HandleCommands(cmd)) {
+                    if (Server.RetrieveCommand() is MomoCommand cmd && cmd != null)
+                    {
+                        if (cmd.Action == MomoAction.StopInjection)
                             break;
-                        }
+                        else
+                            HandleCommand(cmd);
                     }
                 } catch (Exception e) {
                     Momo4InjectionLogger.Write("Hook", e.Message); // Something made the loop fail, so use the log file in case the server died
@@ -54,16 +53,29 @@ namespace Momo4Injection.Core {
             Dispose();
         }
 
-        private bool HandleCommands(MomoCommand command) {
-            switch (command.Action) {
-                case MomoAction.StopInjection:
-                    return false;
+        /// <summary>
+        /// Process a command from the server.
+        /// </summary>
+        /// <param name="command">The command to process.</param>
+        private void HandleCommand(MomoCommand command)
+        {
+            switch (command.Action)
+            {
+                //case MomoAction.StopInjection: // handled elsewhere
+                //    break;
+
                 case MomoAction.StartInjection:
                     Start();
                     break;
-            }
 
-            return true;
+                case MomoAction.GiveItem:
+                    //GiveExtraItem(command.Item, command.Amount, command.Source); // TODO
+                    break;
+
+                case MomoAction.KillPlayer:
+                    //KillPlayer(command.Source); // TODO
+                    break;
+            }
         }
 
         private bool IsServerAlive() {
@@ -75,39 +87,24 @@ namespace Momo4Injection.Core {
             }
         }
 
-        private void Start() {
-            string key;
-
+        private void Start()
+        {
             Server.LogMessage("Starting Hooks");
             
-            foreach(var scriptData in ScriptsMetadata.ScriptData) {
-                key = scriptData.Key;
-                if (!Hooks.ContainsKey(key)) {
-                    Hooks.Add(key, new ScriptTracer(Server, scriptData.Key, scriptData.Value));
-                    if (!Hooks[key].Start()) {
-                        Server.LogMessage($"Unable to create hook for {key.Replace("gml_Script_", "")}");
-                        Hooks.Remove(key);
-                    }
-                }
+            foreach(var scriptData in ScriptsMetadata.ScriptData)
+            {
+                var hook = new ScriptTracer(Server, scriptData.Key, scriptData.Value);
+                InitializeHook(hook.ShortName, hook);
             }
 
-            //key = "EventLoop";
-            //if (!Hooks.ContainsKey(key)) {
-            //    Hooks.Add(key, new EventLoop(Server));
-            //    if (!Hooks[key].Start()) {
-            //        Server.LogMessage($"Unable to create hook for {key}");
-            //        Hooks.Remove(key);
-            //    }
-            //}
+            InitializeHook("InventoryGive", new InventoryGive(Server, ItemPlacements, Hooks));
+            //InitializeHook("EventLoop", new EventLoop(Server));
 
-            key = "InventoryGive";
-            if (!Hooks.ContainsKey(key)) {
-                Hooks.Add(key, new InventoryGive(Server));
-                if (!Hooks[key].Start()) {
-                    Server.LogMessage($"Unable to create hook for {key}");
-                    Hooks.Remove(key);
-                }
-            }
+            // Meow for good luck (and debugging)
+            Server.SendEvent(new MomoEvent()
+            {
+               Event = MomoEvents.Meow 
+            });            
         }
 
         private void Dispose() {
@@ -129,6 +126,24 @@ namespace Momo4Injection.Core {
             }
 
             Momo4InjectionLogger.Write("Hook", "Injection disposed"); // We cant know if the server is in place, so we also need this file log write here
+        }
+
+        /// <summary>
+        /// If it doesn't already exist, initialze the hook and save it to the hooks tabe
+        /// </summary>
+        /// <param name="key">A string identifier key for the hook.</param>
+        /// <param name="hook">An unitialized hook object to setup.</param>
+        private void InitializeHook(string key, IHook hook)
+        {
+            if (!Hooks.ContainsKey(key))
+            {
+                Hooks.Add(key, hook);
+                if (!Hooks[key].Start())
+                {
+                    Server.LogMessage($"Unable to create hook for {key}");
+                    Hooks.Remove(key);
+                }
+            }
         }
     }
 }
