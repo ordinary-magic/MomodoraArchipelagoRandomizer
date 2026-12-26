@@ -16,7 +16,7 @@ namespace Momo4Injection.Core {
         static extern bool VirtualProtect(IntPtr lpAddress, uint dwSize, uint flNewProtect, out uint lpflOldProtect);
         private readonly Momo4Ipc Server; // Interface to the server running in the harness process
         private Dictionary<int, (int, string)> ItemPlacements; // item placements in the world
-        private readonly Dictionary<string, IHook> Hooks = new Dictionary<string, IHook>();
+        private static readonly Dictionary<string, IHook> Hooks = new Dictionary<string, IHook>();
 
         public Momo4Injection(IContext context, string channelName, Dictionary<int, (int, string)> placements) {
             try {
@@ -94,17 +94,19 @@ namespace Momo4Injection.Core {
             foreach(var scriptData in ScriptsMetadata.ScriptData)
             {
                 var hook = new ScriptTracer(Server, scriptData.Key, scriptData.Value);
-                InitializeHook(hook.ShortName, hook);
+                InitializeHook(scriptData.Key, hook);
             }
 
-            InitializeHook("InventoryGive", new InventoryGive(Server, ItemPlacements, Hooks));
+            InitializeHook("gml_Script_inventoryGive", new InventoryGive(Server, ItemPlacements));
+            InitializeHook("gml_Script_inventoryGiveAutoEquip", new InventoryGiveAutoEquip(Server, ItemPlacements));
+            InitializeHook("gml_Script_inventoryHasItem", new InventoryHasItem(Server, ItemPlacements));
             //InitializeHook("EventLoop", new EventLoop(Server));
 
             // Meow for good luck (and debugging)
             Server.SendEvent(new MomoEvent()
             {
                Event = MomoEvents.Meow 
-            });            
+            });
         }
 
         private void Dispose() {
@@ -127,6 +129,14 @@ namespace Momo4Injection.Core {
 
             Momo4InjectionLogger.Write("Hook", "Injection disposed"); // We cant know if the server is in place, so we also need this file log write here
         }
+
+        /// <summary>
+        /// Looks up an installed script hook using its full GameMaker name.
+        /// </summary>
+        /// <param name="scriptName">The full name used to register the script hook.</param>
+        /// <returns>The installed script hook, or null if no script hook is registered.</returns>
+        internal static IHook GetHook(string scriptNnameame)
+            => Hooks.TryGetValue(scriptNnameame, out IHook hook) ? hook : null;
 
         /// <summary>
         /// If it doesn't already exist, initialze the hook and save it to the hooks tabe

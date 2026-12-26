@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-
 namespace Momo4Injection.Core.Hooks
 {
     /// <summary>
@@ -7,7 +5,7 @@ namespace Momo4Injection.Core.Hooks
     /// </summary>
     internal class ScriptTracer : ScriptHook
     {
-        internal ScriptTracer(Momo4Ipc server, string scriptName, int nameAddressRVA) : base(server, new Dictionary<string, IHook>())
+        internal ScriptTracer(Momo4Ipc server, string scriptName, int nameAddressRVA) : base(server)
         {
             _shortName = scriptName.Replace("gml_Script_", "");
             _nameAddress = nameAddressRVA;

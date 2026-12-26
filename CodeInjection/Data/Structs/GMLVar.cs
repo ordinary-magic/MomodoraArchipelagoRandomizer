@@ -2,7 +2,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Momo4Injection.Data {
+namespace Momo4Injection.Data.Structs {
     [StructLayout(LayoutKind.Sequential)]
     public struct GMLStringRef {
         public IntPtr StringPointer;
