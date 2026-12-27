@@ -1,17 +1,12 @@
 ﻿using Momo4Injection.Core.Utils;
-using Momo4Injection.Data.Enums;
 using Momo4Injection.Data.Structs;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
 
-namespace Momo4Injection.Core.Hooks
+namespace Momo4Injection.Core.Hooks.Script.Hooks
 {
     internal class InventoryGiveAutoEquip : ScriptHook
     {
-        internal const string FullName = "gml_Script_inventoryGiveAutoEquip";
-
         private readonly Dictionary<int, (int, string)> ItemPlacements;
 
         /// <summary>
@@ -26,19 +21,20 @@ namespace Momo4Injection.Core.Hooks
 
         protected override int NameAddressRVA => 0x8F51CC;
         public override string ShortName => "inventoryGiveAutoEquip";
-        protected override string ScriptName => FullName;
-        private int CurrentRoom => Marshal.ReadInt32(IntPtr.Add(Process.GetCurrentProcess().MainModule.BaseAddress, 0x237C360));
 
         /// <summary>
         /// Overload the BeforeScript method in order to adjust what items are passed to the original method.
         /// </summary>
-        /// <param name="arguments">An array of pointers which make up the arguments to the script invocation.</param>
+        /// <param name="self">The instance the script runs for.</param>
+        /// <param name="other">The other instance in the current event context.</param>
+        /// <param name="result">The caller-provided storage for the script's result.</param>
+        /// <param name="arguments">Editable copies of the input values.</param>
         /// <returns>
         /// A replacement return value for the method (or null if we want to call the original).
         /// </returns>
-        protected unsafe override GMLValue* BeforeScriptCalled(IntPtr self, IntPtr other, GMLValue* result, GMLValue[] argv)
+        protected unsafe override GMLValue* BeforeScriptCalled(IntPtr self, IntPtr other, GMLValue* rVal, GMLValue[] argv)
         {
-            if (CurrentRoom != 1)
+            if (Utilities.CurrentRoom != 1)
             {
                 //for (int i = 0; i < argv.Length; i++) {
                 //    MomodoraInjectionLogger.Write("Hook", $"{ShortName}: Replacing item [{argv[i].ReadValue()}] with Hazle Badge");
@@ -46,7 +42,16 @@ namespace Momo4Injection.Core.Hooks
                 //}
             }
 
-            return (GMLValue*)Utilities.InvokeScript("gml_Script_inventoryGive", self, other, result, argv);
+            Server.LogMessage("Replacing Inventory GiveAndEquip call with Give");
+
+            // Invoke give to skip auto-equipping the item.
+            if (TryInvokeScript("gml_Script_inventoryGive", self, other, argv, Server.LogMessage, out var tempReturn))
+                
+                // copy the result to our allocated return buffer
+                *rVal = tempReturn;
+
+            // In either case, we want to return the provided buffer address to prevent calling the original.
+            return rVal;
         }
     }
 }

@@ -1,17 +1,11 @@
 ﻿using Momo4Injection.Core.Utils;
-using Momo4Injection.Data.Enums;
 using Momo4Injection.Data.Structs;
-using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
 
-namespace Momo4Injection.Core.Hooks
+namespace Momo4Injection.Core.Hooks.Script.Hooks
 {
     internal class InventoryHasItem : ScriptHook
     {
-        internal const string FullName = "gml_Script_inventoryHasItem";
-
         private readonly Dictionary<int, (int, string)> ItemPlacements;
 
         /// <summary>
@@ -26,8 +20,6 @@ namespace Momo4Injection.Core.Hooks
 
         protected override int NameAddressRVA => 0x8F51AC;
         public override string ShortName => "inventoryHasItem";
-        protected override string ScriptName => FullName;
-        private int CurrentRoom => Marshal.ReadInt32(IntPtr.Add(Process.GetCurrentProcess().MainModule.BaseAddress, 0x237C360));
 
 
         /// <summary>
@@ -37,8 +29,8 @@ namespace Momo4Injection.Core.Hooks
         /// <returns>
         /// A replacement return value for the method (or null if we want to call the original).
         /// </returns>
-        protected unsafe override GMLValue* BeforeScriptCalled(IntPtr self, IntPtr other, GMLValue* result, GMLValue[] argv) {
-            if (CurrentRoom == 126) { // dirty shroom location
+        protected unsafe override GMLValue* BeforeScriptCalled(GMLValue[] argv) {
+            if (Utilities.CurrentRoom == 126) { // dirty shroom location
                 if (argv.Length <= 0 || argv == null) {
                     Server.LogMessage($"{ShortName}: No data sent");
                 }
@@ -52,6 +44,7 @@ namespace Momo4Injection.Core.Hooks
                 }
             }
 
+            // Call the original method.
             return null;
         }
     }

@@ -9,6 +9,8 @@ using Momo4Injection.Core.Hooks;
 using Momo4Injection.Core.Utils;
 using static EasyHook.RemoteHooking;
 using System.Collections.Generic;
+using Momo4Injection.Core.Hooks.Script;
+using Momo4Injection.Core.Hooks.Script.Hooks;
 
 namespace Momo4Injection.Core {
     public class Momo4Injection : IEntryPoint {
