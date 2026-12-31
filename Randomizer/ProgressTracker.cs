@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LiveSplit.Options;
+using Momo4Injection.Data.Randomizer;
 using Momo4Randomizer.Archipelago;
 
 namespace Momo4Randomizer
@@ -78,7 +79,7 @@ namespace Momo4Randomizer
             {
                 hasChargeItem = GameInfo.chargeItems.Select(archipelago.HasItem).ToList();
                 hasKey = GameInfo.doorKeys.Select(archipelago.HasItem).ToList();
-                hasBathedLeaf = archipelago.HasLocation(GameInfo.sourceIdMapping.First(pair => pair.Value == (int)Items.FreshSpringLeaf).Key);
+                hasBathedLeaf = archipelago.HasLocation(PickupLocations.sourceIdMapping.First(pair => pair.Value == (int)Items.FreshSpringLeaf).Key);
                 hasFoundGreenLeaf = archipelago.HasItem((int)Items.FreshSpringLeaf);
                 hasWarp = archipelago.HasItem((int)Items.FragmentWarp);
                 hasCatSphere = archipelago.HasItem((int)Items.CatSphere);

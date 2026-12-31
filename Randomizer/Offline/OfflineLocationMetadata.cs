@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Momo4Injection.Data.Randomizer;
 
 namespace Momo4Randomizer.Offline
 {

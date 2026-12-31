@@ -10,6 +10,7 @@ using System.Linq;
 using Archipelago.MultiClient.Net.Packets;
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Momo4Injection.Data.Randomizer;
 
 namespace Momo4Randomizer.Archipelago
 {

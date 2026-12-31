@@ -1,5 +1,5 @@
 namespace Momo4Injection.Core.Hooks {
-    internal interface IHook {
+    public interface IHook {
         bool Start();
         void Dispose();
     }

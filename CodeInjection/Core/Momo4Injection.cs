@@ -11,6 +11,8 @@ using static EasyHook.RemoteHooking;
 using System.Collections.Generic;
 using Momo4Injection.Core.Hooks.Script;
 using Momo4Injection.Core.Hooks.Script.Hooks;
+using Momo4Injection.Data.Randomizer;
+using System.Linq;
 
 namespace Momo4Injection.Core {
     public class Momo4Injection : IEntryPoint {
@@ -71,7 +73,7 @@ namespace Momo4Injection.Core {
                     break;
 
                 case MomoAction.GiveItem:
-                    //GiveExtraItem(command.Item, command.Amount, command.Source); // TODO
+                    GiveItemToPlayer((Items) command.Item); // long term todo: add a source to the popup
                     break;
 
                 case MomoAction.KillPlayer:
@@ -104,11 +106,8 @@ namespace Momo4Injection.Core {
             InitializeHook("gml_Script_inventoryHasItem", new InventoryHasItem(Server, ItemPlacements));
             //InitializeHook("EventLoop", new EventLoop(Server));
 
-            // Meow for good luck (and debugging)
-            Server.SendEvent(new MomoEvent()
-            {
-               Event = MomoEvents.Meow 
-            });
+            // Send the ready event
+            Server.SendEvent(MomoEvent.Ready());
         }
 
         private void Dispose() {
@@ -154,6 +153,24 @@ namespace Momo4Injection.Core {
                 {
                     Server.LogMessage($"Unable to create hook for {key}");
                     Hooks.Remove(key);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Give an item to the player by invoking the appropriate hook(s)
+        /// </summary>
+        /// <param name="item">The item to give.</param>
+        public static void GiveItemToPlayer(Items item)
+        {
+            foreach (var hook in Hooks.Values.OfType<ICanGiveItem>())
+            {
+                if (hook.CanGiveItem(item))
+                {
+                    hook.GiveItem(item);
+                    // TBD, i think we might need to trigger multiple hooks sometimes,
+                    //  for instance the first ivory bug needs the key item container and a bug count increment.
+                    // But if not, we would need to sort and break here instead.
                 }
             }
         }

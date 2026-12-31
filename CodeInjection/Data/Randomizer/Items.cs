@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
-using Momo4Randomizer;
 
-namespace Momo4Randomizer
+namespace Momo4Injection.Data.Randomizer
 {
     /// <summary>
     /// All of the items in the game, using their internal numbering
@@ -74,13 +73,18 @@ namespace Momo4Randomizer
         ArchipelagoItem = 254,
         None = 255 // Placeholder item type
     };
-}
+    
+    public static class ItemExtensions
+    {
+        /// <summary>
+        /// Get a "display" name for a given item, eg, capitalized and with spaces inserted.
+        /// </summary>
+        public static string GetDisplayName(this Items item)
+            => Regex.Replace(item.ToString(), @"(?<=[a-z])(?=[A-Z])", " ");
 
-public static class ItemExtensions
-{
-    /// <summary>
-    /// Get a "display" name for a given item, eg, capitalized and with spaces inserted.
-    /// </summary>
-    public static string GetDisplayName(this Items item)
-        => Regex.Replace(item.ToString(), @"(?<=[a-z])(?=[A-Z])", " ");
+        /// <summary>
+        /// Check if this item is a "real" (base game) item.
+        /// </summary>
+        public static bool IsRealItem(this Items item) => item <= Items.VitalityFragment;
+    }
 }

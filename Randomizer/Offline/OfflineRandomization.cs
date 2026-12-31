@@ -4,6 +4,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using Momo4Injection.Data.Randomizer;
 
 namespace Momo4Randomizer.Offline
 {
@@ -67,7 +68,7 @@ namespace Momo4Randomizer.Offline
         private bool TryGeneratePlacements(int seed, out Dictionary<int, int> placements)
         {
             Random random = new Random(seed);
-            int[] allLocations = GameInfo.sourceIdMapping.Keys
+            int[] allLocations = PickupLocations.sourceIdMapping.Keys
                 .Where(location => location != OfflineLocationMetadata.PocketIncensoryShopLocation)
                 .OrderBy(location => location)
                 .ToArray();
@@ -84,8 +85,8 @@ namespace Momo4Randomizer.Offline
                 .ToDictionary(location => location);
 
             int[] rewards = PriorityItems
-                .SelectMany(item => shuffledLocations.Where(location => GameInfo.sourceIdMapping[location] == (int)item))
-                .Concat(shuffledLocations.Where(location => !PriorityItems.Contains((Items)GameInfo.sourceIdMapping[location])))
+                .SelectMany(item => shuffledLocations.Where(location => PickupLocations.sourceIdMapping[location] == (int)item))
+                .Concat(shuffledLocations.Where(location => !PriorityItems.Contains((Items)PickupLocations.sourceIdMapping[location])))
                 .ToArray();
 
             if (!AssignSources(allLocations, shuffledLocations, rewards, 0, sourcesByReward, new HashSet<int>()))
@@ -94,13 +95,13 @@ namespace Momo4Randomizer.Offline
                 return false;
             }
 
-            placements = shuffledLocations.ToDictionary(reward => sourcesByReward[reward], reward => GameInfo.sourceIdMapping[reward]);
+            placements = shuffledLocations.ToDictionary(reward => sourcesByReward[reward], reward => PickupLocations.sourceIdMapping[reward]);
             return true;
         }
 
         private bool ShouldRandomize(int location)
         {
-            Items item = (Items)GameInfo.sourceIdMapping[location];
+            Items item = (Items)PickupLocations.sourceIdMapping[location];
             return item != Items.DirtyShroom
                 && (Settings.BugsEnabled || item != Items.IvoryBug)
                 && (Settings.VitalityEnabled || item != Items.VitalityFragment)
@@ -153,7 +154,7 @@ namespace Momo4Randomizer.Offline
                         continue;
 
                     reachedRewards.Add(reward);
-                    Items item = (Items)GameInfo.sourceIdMapping[reward];
+                    Items item = (Items)PickupLocations.sourceIdMapping[reward];
                     reachedItems.Add(item);
                     if (item == Items.IvoryBug)
                         ivoryBugs++;

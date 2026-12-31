@@ -98,7 +98,6 @@ namespace Momo4Injection.Core
             }
         }
 
-
         /// <summary>
         /// Function to notify the server of an event.
         /// </summary>

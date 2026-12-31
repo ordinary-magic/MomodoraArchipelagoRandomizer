@@ -9,6 +9,7 @@ using Momo4Injection;
 using Momo4Injection.Core.Utils;
 using Momo4Injection.Data;
 using Momo4Injection.Data.Enums;
+using Momo4Injection.Data.Randomizer;
 using Momo4Randomizer.Archipelago;
 
 namespace Momo4Randomizer
@@ -221,7 +222,7 @@ namespace Momo4Randomizer
             else
             {
                 // Save the mappings in the debug file
-                if (GameInfo.sourceIdMapping.TryGetValue(locationID, out int value))
+                if (PickupLocations.sourceIdMapping.TryGetValue(locationID, out int value))
                     Debug.WriteLine("Item '" + itemName + "' generated at " + Enum.GetName(typeof(Items), value));
                 else
                     Debug.WriteLine("Item '" + itemName + " generated at position " + locationID);
@@ -231,7 +232,7 @@ namespace Momo4Randomizer
                     {
                         // current is making sure we only do this if the item is added, levelID is for ???
                         int levelID = gameProc.ReadValue<int>(gameProc.levelIDPointer);
-                        if (current == 1 && GameInfo.sourceToLevelMapping[locationID].Contains(levelID))
+                        if (current == 1 && PickupLocations.sourceToLevelMapping[locationID].Contains(levelID))
                         {
                             // track the spring leaf the log
                             if (locationID == 28) progress.hasBathedLeaf = true;
@@ -253,7 +254,7 @@ namespace Momo4Randomizer
                     // On screen transitions, check for this location and swap its name in memory
                     gameProc.levelIDWatcher.OnChanged += (old, current) =>
                     {
-                        if (GameInfo.sourceToLevelMapping[locationID].Contains(current))
+                        if (PickupLocations.sourceToLevelMapping[locationID].Contains(current))
                         {
                             // Replace the old item name with the new one
                             byte[] bytes = Encoding.ASCII.GetBytes(itemName);
@@ -1013,7 +1014,7 @@ namespace Momo4Randomizer
                 id = shopItemsAux[i];
 
                 pointer = IntPtr.Add((IntPtr)new DeepPointer(0x2304CE8, new int[] { 0x4 }).Deref<Int32>(gameProc.gameProc), 0x10 * list[i]);// Get pointer to shop item
-                gameProc.WriteValue<double>(pointer, (double)GameInfo.sourceIdMapping[id]);// Set shop item id to original one
+                gameProc.WriteValue<double>(pointer, (double)PickupLocations.sourceIdMapping[id]);// Set shop item id to original one
 
                 // check pointerValues[i] so livesplit doesnt freeze on onReset()
                 if (shopItemsAux2[i] == 54 && shopPointers[i].Count == 0)
@@ -1136,6 +1137,20 @@ namespace Momo4Randomizer
         {
             // TODO: do things here other than logging
             ShowMessage($"GAME EVENT: {@event.Event}");
+
+            if (@event.Event == MomoEvents.Ready)
+            {
+                // DEBUG
+                ShowMessage("Seding Good Vibes (Cat Sphere)");
+
+                // Todo: formalize this command setup 
+                InjectionHarness.ipcClient.SendCommand(new MomoCommand()
+                {
+                    Action = MomoAction.GiveItem,
+                    Item = (int)Items.CatSphere,
+                    Source = "Debugging :3"
+                });
+            }
         }
     }
 

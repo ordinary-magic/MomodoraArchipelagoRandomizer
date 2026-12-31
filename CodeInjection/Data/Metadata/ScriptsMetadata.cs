@@ -30,7 +30,7 @@ namespace Momo4Injection.Data.Metadata {
             //{ "gml_Script_itemAddKey",              0x8F515C},
             //{ "gml_Script_itemAddExt",              0x8F5164},
             { "gml_Script_itemUpdate",              0x8F516C},
-            //{ "gml_Script_itemGetName",             0x8F5174},
+            //{ "gml_Script_itemGetName",             0x8F5174}, // Has a custom hook
             //{ "gml_Script_itemGetDesc",             0x8F517C},
             //{ "gml_Script_itemGetLore",             0x8F5184},
             //{ "gml_Script_itemGetType",             0x8F518C},
@@ -58,6 +58,7 @@ namespace Momo4Injection.Data.Metadata {
             { "gml_Script_warpTo",                  0x8F5BFC},
             //{ "gml_Script_oDialogDrawEvent",        0x8F5B1C},
             { "gml_Script_vitFragAmounts",          0x8F5AC4},
+            { "gml_Script_playerDie",               0x8F5244},
         };
     }
 }

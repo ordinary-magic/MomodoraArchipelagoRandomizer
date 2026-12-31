@@ -206,8 +206,18 @@ namespace Momo4Injection.Core.Hooks.Script
                     log($"Warning: {scriptName} returned a different pointer ({(int)funcResult}) than it was given {(int)rVal}).");
 
                 return true;
-            
             }
+        }
+
+        /// <summary>
+        /// Invoke the original script, without its return value or state pointers.
+        /// Likely needed in some form.
+        /// </summary>
+        protected unsafe GMLValue InvokeSimplified(GMLValue[] arguments)
+        {
+            GMLValue rVal;
+            InvokeOriginal(IntPtr.Zero, IntPtr.Zero, &rVal, arguments);
+            return rVal;
         }
     }
 }
